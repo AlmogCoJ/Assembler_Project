@@ -1,0 +1,21 @@
+# compiled object files
+*.o
+
+# executables (build products, not source)
+assembler
+pre_asm
+test_fp
+
+# assembler output files generated during development.
+# NOTE: the final copies for submission will live in a submission/ folder
+# which is NOT ignored - the course requires submitting .am/.ob/.ent/.ext files.
+*.am
+*.ob
+*.ent
+*.ext
+
+# editor / OS junk
+*.swp
+*~
+.DS_Store
+._*

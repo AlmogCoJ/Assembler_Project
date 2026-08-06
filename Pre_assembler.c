@@ -1,12 +1,13 @@
 #include<stdio.h>
 #include<string.h>
 #include <stdlib.h>
+#include "Pre_assembler.h"
 #define MAX_LINE 82
 typedef struct /* storing the full mcros in structs*/
 {
-char name[MAX_LINE];
-char *text;
-int text_size;
+  char name[MAX_LINE];
+  char *text;
+  int text_size;
 }Macro;
 
 /*-----prototypes---------*/
@@ -19,123 +20,117 @@ void free_mcros(Macro *mcros, int count);
 int check_mcname(const char *name);
 int fmcro_call (const Macro *mcros , int mcros_count , const char *line);
 
-/*---------------------------------------------_-M A I N _------------------------------------------------*/
-int main(int argc,char *argv[])
+/* MAIN FUNCION*/
+char *pre_assembler(const char *input_filename)
 {
-int i;
-int mc_index;
-FILE *input;
-
-/*checking if there was any input file*/
-if (argc<2)
-  {
-    printf("There was no input files\n");
-    return 1;
-  }
-/* --------------------- start of opening AS files -------------------------------*/
-for(i=1;i<argc;i++)
-  {
-    Macro *mcros;
-    Macro *temp; /*for realloc*/
-    int file_error;/*1= found at least one error and we delete , 0 = okay*/ 
-    int mcros_count;
-    char *filename;
-    char *output_fname;
-    FILE *output;
-    char line[MAX_LINE];
-    int copy_mcro;/*did we finish mcro? if not we copy 1=we copy=mcroend not found , 0= mcroend found dont finish copy*/
-    int fmcro;/*are we inside a mcro? 1=yes , 0=no*/
-    int l_check;
+  int mc_index;/* storing mcro index inside the line and , when =-1 theres no mcro*/
+  FILE *input;
+  Macro *mcros;
+  Macro *temp; /*for realloc*/
+  int file_error;/*1= found at least one error and we delete , 0 = okay*/ 
+  int mcros_count;
+  const char *filename;
+  char *output_fname;
+  FILE *output;
+  char line[MAX_LINE];
+  int copy_mcro;/*did we finish mcro? if not we copy 1=we copy=mcroend not found , 0= mcroend found dont finish copy*/
+  int fmcro;/*are we inside a mcro? 1=yes , 0=no*/
+  int l_check;/*checks the rest of the line to make sure we only get txt after '\n'*/
+  int line_num;
     
-    mcros = NULL;
-    mcros_count=-1;
-    copy_mcro =0;
-    fmcro=0;
-    file_error=0;
+  mcros = NULL;
+  mcros_count=-1;
+  copy_mcro =0;
+  fmcro=0;
+  file_error=0;
+  line_num =0;
   
-    filename = argv[i];/* pointing to the curr file*/
-    input = fopen(argv[i],"r");
-    if(input==NULL)
-      {
-        printf("Failed to to open file %s\n",filename);
-      }
-    else
-      {
-        output_fname=o_fname(argv[i]);
-        if (output_fname == NULL)
-          {
-            printf("Failed to get memory for output filename\n");
-            fclose(input);
-            continue;
-          }
-        output = fopen(output_fname,"w");
-        if(output== NULL)
-          {
-            printf("Failed to open output file %s\n", output_fname);
-            free(output_fname);
-            fclose(input);
-            continue;
-          }
-        while(fgets(line,sizeof(line),input)!=NULL) /* Running the File line by line*/
-          {
-            if(strlen(line) == MAX_LINE - 1 &&strchr(line, '\n') == NULL )
-              {
-                printf("ERROR input file has line with more then 80 chars \n");
-                file_error =1;
+  filename = input_filename;/* pointing to the curr file*/
+  input = fopen(input_filename,"r");
+  if(input==NULL)
+    {
+      printf("Failed to to open file %s\n",filename);
+      return NULL;
+    }
+  else
+    {
+      output_fname=o_fname(input_filename);
+      if(output_fname == NULL)
+        {
+          printf("Failed to get memory for output filename\n");
+          fclose(input);
+          return NULL;
+        }
+      output = fopen(output_fname,"w");
+      if(output== NULL)
+        {
+          printf("Failed to open output file %s\n", output_fname);
+          free(output_fname);
+          fclose(input);
+          return NULL;
+        }
+      while(fgets(line,sizeof(line),input)!=NULL) /* Running the File line by line*/
+        {
+          line_num++;
+          if(strlen(line) == MAX_LINE - 1 &&strchr(line, '\n') == NULL )
+            {
+              printf("ERROR input file line %d with more then 80 chars \n",line_num);
+              file_error =1;
                 
-                l_check= fgetc(input);
-                while(l_check!='\n' && l_check != EOF)
-                  {
-                    l_check = fgetc(input);
-                  }
-                continue;
+              l_check= fgetc(input);
+              while(l_check!='\n' && l_check != EOF)
+                {
+                  l_check = fgetc(input);
+                }
+              continue;
+            }
+              
+          copy_mcro =find_mcroend(line);
+          mc_index = find_mcro(line);
+              
+          if(fmcro==0&&mc_index==-1)/* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
+            {
+              int mcro_num;
+              mcro_num = fmcro_call(mcros,mcros_count+1,line);
+              if(mcro_num== -1)
+                {
+                  if(fputs(line,output)==EOF)
+                    {
+                      printf("Failed to write macro \n");
+                      file_error =1;
+                      break;
+                    }
+                  continue;
+                }
+              if(mcros[mcro_num].text != NULL)
+                {
+                  if(fputs(mcros[mcro_num].text,output)==EOF)
+                    {
+                      printf("Failed to write macro \n");
+                      file_error =1;
+                      break;
+                    }
+                }
+              continue;
               }
-              
-              copy_mcro =find_mcroend(line);
-              mc_index = find_mcro(line);
-              
-              if(fmcro==0&&mc_index==-1)/* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
-                {
-                  int mcro_num;
-                  mcro_num = fmcro_call(mcros,mcros_count+1,line);
-                  if(mcro_num== -1)
-                    {
-                      if(fputs(line,output)==EOF)
-                        {
-                          printf("Failed to write macro \n");
-                          file_error =1;
-                          break;
-                        }
-                    continue;
-                    }
-                  if(mcros[mcro_num].text != NULL)
-                    {
-                    if(fputs(mcros[mcro_num].text,output)==EOF)
-                      {
-                        printf("Failed to write macro \n");
-                        file_error =1;
-                        break;
-                      }
-                    }
-                    continue;
-                }
                 
-              if(fmcro==1)/*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/
+                
+          if(fmcro==1)/*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/
+            {
+              if(copy_mcro ==1)
                 {
-                  if(copy_mcro ==1)
+                  if (store_mcrotxt(&mcros[mcros_count], line) == 0)
                     {
-                      if (store_mcrotxt(&mcros[mcros_count], line) == 0)
-                        {
-                          printf("Failed to get memory for macro text\n");
-                          file_error=1;
-                          break;
-                        }
-                    }
-                  else
-                    {
-                      fmcro=0;
+                      printf("Failed to get memory for macro text\n");
+                      file_error=1;
+                      break;
                     }
                 }
+              else
+                {
+                  fmcro=0;
+                }
+            }
                 
           else if(mc_index>-1)/* we are not inside a mcro copy loop and we found a new mcro se we copy the name while checking it*/
             {
@@ -159,24 +154,24 @@ for(i=1;i<argc;i++)
               copy_mcro =1;
               if(check_mcname(mcros[mcros_count].name)==1)
                 {
-                  printf("Bad macro name found \n");
+                  printf("Bad macro name found line %d \n",line_num);
                   file_error=1;
                   fmcro=0;
                   continue;
                 }
             }
-          }
+        }
         free_mcros(mcros, mcros_count+1);
         fclose(output); 
         fclose(input);
         if(file_error ==1)
           {
-            remove(output_fname);   
+            remove(output_fname);
+            free(output_fname);
+            return NULL;
           }
-        free(output_fname);
+          return output_fname;
         }
-    }
-    return 0;
 }
 
 /*
@@ -397,3 +392,18 @@ int fmcro_call (const Macro *mcros , int mcros_count , const char *line)
     }
   return -1;
 }
+/* white finder
+int white_line (const char *line)
+{
+  int pos;
+  pos = 0;
+  while(line[pos]== ' ' || line[pos]== '\t')
+    {
+      pos++;
+    }
+  if(line[pos]==';')
+    {
+      return 1;
+    }
+  return 0;
+}*/

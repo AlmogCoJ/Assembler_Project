@@ -1,6 +1,12 @@
 
 #define MAX_LINE 82;
 
+
+
+
+
+
+
 int first_pass(const char *am_file)
 {
   FILE *input;
@@ -8,11 +14,14 @@ int first_pass(const char *am_file)
   int line_number;
   int IC;
   int DC;
-  const Instruction *ins;
+  int ins_valid;
+  int error;
+  const Instruction *ins;/*keeps ins data*/
   
   line number = 0;
   IC = 100;
   DC =0;
+  error=0;
   
   input = fopen(am_file,"r");
   if(input == NULL)
@@ -24,11 +33,61 @@ int first_pass(const char *am_file)
   while(fgets(line,sizeof(line),input)!=NULL)
     {
       line_number++;
+      
+      if(empty_line(line)||comment_line)
+        {
+          continue;
+        }
     }
     /* here ido finds instruction command */
-    ins = find_ins(name)
+    ins = find_ins(name);
     if(ins != NULL)
       {
-        ins_check(line , ins )
+        ins_valid =ins_check(line , ins );
+        if(ins_valid==0)
+          {
+            printf("Invalid data structure for instruction line %d \n" ,line_number);
+          }
       }
 }
+
+
+
+
+
+
+int empty_line(const char *line)
+  {
+    int pos;
+    
+    pos =0;
+    
+    while(line[pos]==' '||line[pos]=='\t')
+      {
+        pos++;
+      }
+    if(line[pos]=='\n'||line[pos]=='\0')
+      {
+        return 1;
+      }
+    return 0;
+  }
+
+
+
+int comment_line (const char *line)
+  {
+    int pos;
+    
+    pos=0;
+    
+    while(line[pos]==' '||line[pos]=='\t')
+      {
+        pos++;
+      }
+    if(line[pos]==';')
+      {
+        return 1;
+      }
+    return 0;
+  }

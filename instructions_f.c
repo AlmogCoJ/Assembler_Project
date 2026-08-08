@@ -1,8 +1,6 @@
-
-
-
-
-
+/*holding insctructions table , checking valid instruction names , checking valid data structure*/ 
+#include <string.h>
+#include "symbols.h"
 
 #define R 1
 #define I 2
@@ -21,6 +19,8 @@
 #define IMM_MIN -32768
 #define IMM_MAX 32767
 #define IMM_FAIL 32768
+
+
 
 typedef struct
 {
@@ -66,14 +66,31 @@ static const Instruction ins_table[] =
     {"la",J,0,31,1,LABEL},
     {"call",J,0,32,1,LABEL},
     {"hlt",J,0,63,0,NONE},
-    {NULL,0,0,0}
+    {NULL,0,0,0,0}
   };
 
+/*  ---------------------prototypes------------------------------------*/
+const Instruction *find_ins(const char *name);
+
+int check_REG_REG_REG(const char *line);
+int check_REG_REG(const char *line);
+int check_REG_IMM_REG(const char *line);
+int check_REG_REG_LABEL(const char *line);
+int check_LABEL_OR_REG(const char *line);
+int check_LABEL(const char *line);
+int check_NONE(const char *line);
+
+int ins_check(const char *line ,const Instruction *ins);
+
+int check_reg(const char *line , int *pos);
+long check_imm(const char *line , int *pos);
+int check_label(const char *line, int *pos );
 
 /* if the word is an instruction we will get the info we need , if its not , we get NULL*/
 const Instruction *find_ins(const char *name)
   {
     int i;
+    
     i =0;
     
     while(ins_table[i].name!=NULL)
@@ -81,16 +98,16 @@ const Instruction *find_ins(const char *name)
         if(strcmp(name,ins_table[i].name)==0)
           {
             return &ins_table[i];
-          {
-          i++;
+          }
+        i++;
       }
     return NULL;
-  }
+}
   
  /* will check if the data strcuture is valid to the instruction*/
 int ins_check(const char *line ,const Instruction *ins)
   {
-    if(insctruction == NULL)
+    if(ins == NULL)
       {
         return 0;
       }
@@ -103,14 +120,14 @@ int ins_check(const char *line ,const Instruction *ins)
         case REG_REG:
           return check_REG_REG(line);
           
-        case REG_IMMEDIATE_REG:
-          return check_REG_IMMEDIATE_REG(line);
+        case REG_IMM_REG:
+          return check_REG_IMM_REG(line);
           
         case REG_REG_LABEL:
           return check_REG_REG_LABEL(line);
           
-        case LABEL_OR_REGISTER:
-          return check_LABEL_OR_REGISTER(line);
+        case LABEL_OR_REG:
+          return check_LABEL_OR_REG(line);
           
         case LABEL:
           return check_LABEL(line);
@@ -126,7 +143,7 @@ int ins_check(const char *line ,const Instruction *ins)
 int check_reg(const char *line , int *pos)
   {
     int val;
-    value = 0;
+    val = 0;
 
     if(line[*pos]!='$')
       {
@@ -197,7 +214,7 @@ int check_label(const char *line, int *pos ) /* we also promote pos because ido 
   {
    int label;
    
-   label = valid_label_name(line);
+   label = valid_label_name(line+ *pos);
    
    if(label!=1)
     {
@@ -361,7 +378,7 @@ int check_REG_IMM_REG(const char *line )
       {
         pos++;
       }
-    im1 = check_imm(line,&pos)
+    im1 = check_imm(line,&pos);
     if(im1== IMM_FAIL)
       {
         return 0;
@@ -393,5 +410,175 @@ int check_REG_IMM_REG(const char *line )
         {
           return 1;
         }
+    return 0;
+  }
+  
+int check_REG_REG_LABEL(const char *line)
+  {
+    int pos ;
+    int reg1;
+    int reg2;
+    int label;
+    
+    pos =0;
+    
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    reg1 =check_reg(line,&pos);
+    if(reg1==-1)
+      {
+        return 0;
+      }
+   
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    if(line[pos] != ',')
+      {
+        return 0;
+      }
+    pos++;
+    
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    reg2 =check_reg(line,&pos);
+    if(reg2==-1)
+      {
+        return 0;
+      }
+   
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    if(line[pos] != ',')
+      {
+        return 0;
+      }
+    pos++;
+    
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+      label= check_label(line,&pos);
+      if(label==0)
+        {
+          return 0;  
+        }
+      while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    if(line[pos]=='\0' || line[pos]=='\n')
+        {
+          return 1;
+        }
+    return 0;
+  }
+  
+  
+int check_LABEL_OR_REG(const char *line)
+  {
+    int pos;
+    int reg1;
+    int label;
+    
+    pos=0;
+    
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    if(line[pos]=='$')
+      {
+        reg1 =check_reg(line,&pos);
+        if(reg1==-1)
+          {
+            return 0;
+          }
+        while(line[pos] == ' ' || line[pos] == '\t')
+          {
+            pos++;
+          }
+        if(line[pos]=='\0' || line[pos]=='\n')
+          {
+            return 1;
+          }
+        return 0;
+      }
+      
+    if(line[pos]!='$')
+      {
+        label = check_label(line,&pos);
+        
+        if(label==0)
+          {
+            return 0;
+          }
+        while(line[pos] == ' ' || line[pos] == '\t')
+          {
+            pos++;
+          }
+        if(line[pos]=='\0' || line[pos]=='\n')
+          {
+            return 1;
+          }
+      }
+      return 0;
+  }
+
+
+
+
+int check_LABEL(const char *line)
+  {
+    int pos;
+    int label;
+    
+    pos =0;
+    
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    label = check_label(line,&pos);
+    if(label==0) 
+      {
+        return 0;
+      }
+    while(line[pos] == ' ' || line[pos] == '\t')
+      {
+        pos++;
+      }
+    if(line[pos]=='\0' || line[pos]=='\n')
+      {
+        return 1;
+      }
+    return 0;
+  }
+
+
+
+int check_NONE(const char *line)
+  {
+    int pos;
+    
+    pos = 0;
+    
+    while(line[pos]==' '||line[pos]=='\t')
+      {
+        pos++;
+      }
+
+    if(line[pos]=='\0' || line[pos]=='\n')
+      {
+        return 1;
+      }
     return 0;
   }

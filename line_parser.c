@@ -1,9 +1,9 @@
-/* first_pass.c
+/* line_parser.c
    Helpers for the first pass of the assembler. The full pass will use these
    functions to read labels, directives and line kinds from the .am file. */
 
 #include <string.h>
-#include "first_pass.h"
+#include "line_parser.h"
 
 #define SPACE_CHAR ' '
 #define TAB_CHAR '\t'

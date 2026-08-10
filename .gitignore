@@ -4,7 +4,7 @@
 # executables (build products, not source)
 assembler
 pre_asm
-test_fp
+test_driver
 
 # assembler output files generated during development.
 # NOTE: the final copies for submission will live in a submission/ folder

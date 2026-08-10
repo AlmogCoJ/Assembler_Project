@@ -1,5 +1,5 @@
-#ifndef FIRST_PASS_H
-#define FIRST_PASS_H
+#ifndef LINE_PARSER_H
+#define LINE_PARSER_H
 
 #include "symbol_table.h"
 

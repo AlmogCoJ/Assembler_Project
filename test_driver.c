@@ -32,6 +32,7 @@ int main(int argc, char *argv[])
   int size;       /* how many bytes a data directive stores */
   int is_data;    /* is the current line a data directive */
   int data_error; /* did the data directive hold an error */
+  Data_image image; /* the bytes the data directives of this file store */
 
   if (argc < 2)
     {
@@ -49,6 +50,7 @@ int main(int argc, char *argv[])
   table = NULL;
   ic = IC_START;
   dc = 0;
+  clear_data_image(&image);
   line_number = 0;
 
   while (fgets(line, MAX_LINE, input) != NULL)
@@ -74,7 +76,8 @@ int main(int argc, char *argv[])
       if (kind == LINE_DIRECTIVE)
         {
           after = directive_name(line + rest, directive);
-          size = count_data(directive, line + rest, after, &message);
+          size = store_data(directive, line + rest, after, &image,
+                            &message);
           if (message != NULL)
             {
               printf("line %d: .%s: %s\n", line_number, directive, message);
@@ -170,7 +173,8 @@ int main(int argc, char *argv[])
 
   update_data_symbols(table, ic);
 
-  printf("\nICF = %d   DCF = %d\n\n", ic, dc);
+  printf("\nICF = %d   DCF = %d   (image holds %d bytes)\n\n",
+         ic, dc, image.count);
   print_symbols(table);
 
   free_symbols(table);

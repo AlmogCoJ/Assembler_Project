@@ -19,3 +19,7 @@ test_fp
 *~
 .DS_Store
 ._*
+
+# local working copies, not part of the submission
+almog-code/
+assembler-tests/

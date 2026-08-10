@@ -1,35 +1,13 @@
-/* test_first_pass.c
-   A temporary driver, used only while the first pass is being built.
-
-   Goal: to see, on a real source file, that the parts of the first pass
-   that are already written behave as the course booklet expects.
-
-   What it does: reads one source file line by line. For every line it
-   prints the kind of statement it holds and the label it defines, if any,
-   and it enters that label into the symbol table together with the value
-   of the matching counter. When the file ends it prints the final value of
-   IC and the whole table.
-
-   Input : one file name on the command line.
-   Output: the classification of every line, and the symbol table.
-
-   Assumptions: the instruction counter starts at 100 and grows by four
-   after every instruction line, as the machine of this project keeps every
-   instruction in four bytes. The data counter is not advanced yet, because
-   the size of a data directive is counted by a part that is not written,
-   and therefore every data label still receives the value zero. The value
-   of a data label also still misses the addition of ICF, which the first
-   pass performs only after the whole file was read.
-
-   This file is not a part of the submitted assembler. The real main of the
-   project lives in assembler.c. */
+/* Temporary test program for the first-pass helpers. */
 
 #include <stdio.h>
+#include <string.h>
 #include "first_pass.h"
 
-#define MAX_LINE 82        /* 80 characters of source + '\n' + '\0' */
+#define MAX_LINE 83        /* 80 characters + optional '\r' + '\n' + '\0' */
 #define IC_START 100       /* the address the code image is loaded at */
 #define INSTRUCTION_SIZE 4 /* every instruction of this machine takes 4 bytes */
+#define EXTERN_DIRECTIVE "extern"
 
 int main(int argc, char *argv[])
 {
@@ -44,6 +22,10 @@ int main(int argc, char *argv[])
   int dc;                           /* data counter */
   int added;                        /* did the symbol enter the table */
   const char *message; /* why a label was refused, NULL when it is legal */
+  Symbol *symbol;                   /* an existing symbol, if found */
+  char directive[MAX_DIRECTIVE_LENGTH + 1];
+  char operand[MAX_LABEL_LENGTH + 2];
+  int after;                         /* where the operands begin */
 
   if (argc < 2)
     {
@@ -76,9 +58,8 @@ int main(int argc, char *argv[])
         }
       printf("\n");
 
-      /* a label on an instruction line receives IC, and on a data line it
-         receives DC. the counter is read before it is advanced. */
-            if (label[0] != '\0')
+      /* A label receives the current value of IC or DC. */
+      if (label[0] != '\0')
         {
           added = 1;
 
@@ -112,6 +93,42 @@ int main(int argc, char *argv[])
       if (kind == LINE_INSTRUCTION)
         {
           ic += INSTRUCTION_SIZE;
+        }
+
+      /* .entry is handled in the second pass. data directives are not counted yet. */
+      if (kind == LINE_DIRECTIVE)
+        {
+          after = directive_name(line + rest, directive);
+
+          if (strcmp(directive, EXTERN_DIRECTIVE) == 0)
+            {
+              if (!single_operand(line + rest, after, operand))
+                {
+                  printf("line %d: .extern expects one label name\n",
+                         line_number);
+                }
+              else if (!valid_label_name(operand, &message))
+                {
+                  printf("line %d: %s: %s\n", line_number, operand, message);
+                }
+              else
+                {
+                  symbol = find_symbol(table, operand);
+                  if (symbol != NULL && symbol->kind != SYMBOL_EXTERNAL)
+                    {
+                      printf("line %d: %s: the symbol is already defined "
+                             "in this file\n", line_number, operand);
+                    }
+                  else if (symbol == NULL &&
+                           !add_symbol(&table, operand, 0, SYMBOL_EXTERNAL))
+                    {
+                      printf("Failed to get memory for the symbol table\n");
+                      free_symbols(table);
+                      fclose(input);
+                      return 1;
+                    }
+                }
+            }
         }
     }
 

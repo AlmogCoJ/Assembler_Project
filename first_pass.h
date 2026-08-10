@@ -3,7 +3,11 @@
 
 #include "symbol_table.h"
 
-typedef enum /* the kinds of source lines the first pass recognizes */
+#define MAX_DIRECTIVE_LENGTH 7 /* extern is the longest name, six letters,
+                                  and one more so that a longer name cannot
+                                  be cut into a legal one */
+
+typedef enum
 {
   LINE_BLANK,      /* empty line, or only spaces and tabs */
   LINE_COMMENT,    /* first non white character is ';' */
@@ -11,38 +15,22 @@ typedef enum /* the kinds of source lines the first pass recognizes */
   LINE_INSTRUCTION /* anything else */
 }Line_kind;
 
-/*-----prototypes---------*/
-
-/* Skips the spaces and the tabs that open a line.
-   receives: a source line. must not be NULL.
-   returns : the index of the first character that is neither a space nor a 
-             tab. a line that holds only white space returns the index of
-             the character that ends it, so the returned index is always
-             inside the line. */
+/* Skips the spaces and tabs that open a line. */
 int skip_white(const char *line);
 
-/* Takes the label definition off the front of a line, if there is one.
-   receives: a source line, and a buffer that receives the name of the
-             label. the buffer must hold at least MAX_LABEL_LENGTH + 1
-             characters. neither may be NULL.
-   returns : the index at which the rest of the statement begins, that is
-             the first character after the ':'. when the line defines no
-             label, zero is returned and the buffer is left empty, so the
-             caller can always test the buffer to learn whether a label was
-             found. the ':' is not part of the name. */
+/* Finds a label at the start of the line, if there is one. */
 int find_label(const char *line, char *name);
 
-/* Tells which of the four kinds of statement a line holds.
-   receives: a source line. must not be NULL. a label definition is not
-             skipped here, so a line that opens with one has to be passed
-             from the index that find_label returned.
-   returns : the kind of the line - blank, comment, directive or
-             instruction. */
+/* Tells which kind of source line this is. */
 Line_kind classify_line(const char *line);
 
-/* Returns a printable name for a line kind. used for testing only.
-   receives: a line kind.
-   returns : a pointer to a constant string, which must not be changed. */
+/* Returns a printable name for a line kind. Used by the test driver. */
 const char *kind_name(Line_kind kind);
+
+/* Copies the directive name without the leading dot. */
+int directive_name(const char *line, char *name);
+
+/* Reads one word operand from a directive line. */
+int single_operand(const char *line, int pos, char *word);
 
 #endif

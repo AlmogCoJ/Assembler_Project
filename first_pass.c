@@ -1,31 +1,6 @@
 /* first_pass.c
-   The first pass of the assembler.
-
-   Goal: to give every label of the source file the address it will hold in
-   memory, so that the second pass can complete the machine code of every
-   operand that names a label.
-
-   How it is reached: the file is read once, from its first line to its
-   last. Two counters follow the two images of memory. The instruction
-   counter starts at 100, the address the code is loaded at, and grows by
-   four after every instruction, because every instruction of this machine
-   takes four bytes. The data counter starts at zero and grows by the size
-   of the data a directive defines. A label that opens a line receives the
-   value of the counter that matches the kind of the line, before that
-   counter is advanced, and is entered into the symbol table.
-
-   The module holds the parts of the pass that read a single line: the
-   helper that skips white space, the one that takes a label definition off
-   the front of a line, and the one that decides which of the four kinds of
-   statement the line holds. The symbol table itself is a separate module.
-
-   Input : one line of an expanded source file, an .am file, at a time.
-   Output: the kind of the line, and the label it defines.
-
-   Assumptions: the macros were already expanded, so no line of the input
-   holds mcro or mcroend. Every line was read by fgets, and therefore ends
-   with '\0'. A line is at most 80 characters long, not counting the '\n'.
-   Labels are not checked for a legal name yet, only for a legal length. */
+   Helpers for the first pass of the assembler. The full pass will use these
+   functions to read labels, directives and line kinds from the .am file. */
 
 #include <string.h>
 #include "first_pass.h"
@@ -33,45 +8,38 @@
 #define SPACE_CHAR ' '
 #define TAB_CHAR '\t'
 #define NEWLINE_CHAR '\n'
+#define CARRIAGE_RETURN_CHAR '\r'
 #define STR_END '\0'
 #define COMMENT_CHAR ';'
 #define DIRECTIVE_CHAR '.'
 #define LABEL_END_CHAR ':'
 #define NO_LABEL 0
+#define NO_DIRECTIVE 0
 
-/* skip_white
-   receives: a source line.
-   returns : the index of the first character that is not a space or a tab.
-             if the line holds only white space, the index of the character
-             that ends the line is returned.
-   algorithm: walks forward while the current character is a space or a
-             tab. the '\0' that closes every line is neither, and therefore
-             stops the walk in every case, which is why no length has to be
-             checked. */
+static int is_white(char ch)
+{
+  return ch == SPACE_CHAR || ch == TAB_CHAR;
+}
+
+static int is_line_end(char ch)
+{
+  return ch == NEWLINE_CHAR || ch == CARRIAGE_RETURN_CHAR || ch == STR_END;
+}
+
+/* Skip spaces and tabs at the start of a line. */
 int skip_white(const char *line)
 {
   int i;
 
   i = 0;
-  while (line[i] == SPACE_CHAR || line[i] == TAB_CHAR)
+  while (is_white(line[i]))
     {
       i++;
     }
   return i;
 }
 
-/* find_label
-   receives: a source line, and a buffer to copy the label name into.
-             the buffer must hold at least MAX_LABEL_LENGTH + 1 characters.
-   returns : the index where the rest of the line begins, that is the first
-             character after the ':'. if the line has no label definition,
-             NO_LABEL is returned and the buffer is left empty.
-             the ':' itself is not copied, it only marks the end of the name.
-   algorithm: walks over the first word of the line and stops on the first
-             character that can close it. a ':' means the word is a label
-             definition, anything else means the line defines no label. the
-             buffer is emptied at the start, so that every way out of the
-             function leaves it in a defined state. */
+/* Copy a label from the start of the line, if one exists. */
 int find_label(const char *line, char *name)
 {
   int start;
@@ -80,18 +48,15 @@ int find_label(const char *line, char *name)
 
   name[0] = STR_END;
 
-  /* the label, if there is one, opens the line */
   start = skip_white(line);
   pos = start;
 
-  /* walk forward until the ':' is found, or until the first word ends */
-  while (line[pos] != LABEL_END_CHAR && line[pos] != SPACE_CHAR &&
-         line[pos] != TAB_CHAR && line[pos] != NEWLINE_CHAR &&line[pos] != STR_END)
+  while (line[pos] != LABEL_END_CHAR && !is_white(line[pos]) &&
+         !is_line_end(line[pos]))
     {
       pos++;
     }
 
-  /* the word ended before a ':' showed up, so this line defines no label */
   if (line[pos] != LABEL_END_CHAR)
     {
       return NO_LABEL;
@@ -105,24 +70,14 @@ int find_label(const char *line, char *name)
     {
       return NO_LABEL;
     }
-/* need to handle and print the error */
+
   strncpy(name, line + start, length);
   name[length] = STR_END;
 
-  return pos + 1; /* the start of the line after the label*/
+  return pos + 1;
 }
 
-/* classify_line
-   receives: a source line.
-   returns : the kind of the line - blank, comment, directive or instruction.
-             a label definition is not skipped here. to classify a line that
-             opens with a label, pass the rest of the line as returned by
-             find_label.
-   algorithm: the white space that opens the line is skipped , because
-             the booklet defines the kind of a line by its first character
-             that is not white. the character that is found then decides,
-             and an instruction is what remains when none of the three
-             others matched. */
+/* Decide whether a line is blank, comment, directive or instruction. */
 Line_kind classify_line(const char *line)
 {
   int pos;
@@ -131,28 +86,87 @@ Line_kind classify_line(const char *line)
   pos = skip_white(line);
   first = line[pos];
 
-
-  if (first == STR_END || first == NEWLINE_CHAR) 
+  if (is_line_end(first))
     {
       return LINE_BLANK;
     }
-  if (first == COMMENT_CHAR) 
+  if (first == COMMENT_CHAR)
     {
-      return LINE_COMMENT; /* its 1 from enum */
+      return LINE_COMMENT;
     }
-  if (first == DIRECTIVE_CHAR) 
+  if (first == DIRECTIVE_CHAR)
     {
-      return LINE_DIRECTIVE; /* its 2 from enum */
+      return LINE_DIRECTIVE;
     }
-    return LINE_INSTRUCTION; 
+  return LINE_INSTRUCTION;
+}
+
+/* Copy a directive name without its leading dot. */
+int directive_name(const char *line, char *name)
+{
+  int pos;
+  int length;
+
+  name[0] = STR_END;
+
+  pos = skip_white(line);
+  if (line[pos] != DIRECTIVE_CHAR)
+    {
+      return NO_DIRECTIVE;
+    }
+  pos++;
+
+  length = 0;
+  while (!is_white(line[pos]) && !is_line_end(line[pos]))
+    {
+      if (length < MAX_DIRECTIVE_LENGTH)
+        {
+          name[length] = line[pos];
+          length++;
+        }
+      pos++;
+    }
+  name[length] = STR_END;
+
+  return pos;
+}
+
+/* Read one word operand, used for directives like .extern. */
+int single_operand(const char *line, int pos, char *word)
+{
+  int length;
+
+  word[0] = STR_END;
+
+  pos += skip_white(line + pos);
+
+  length = 0;
+  while (!is_white(line[pos]) && !is_line_end(line[pos]))
+    {
+      if (length <= MAX_LABEL_LENGTH)
+        {
+          word[length] = line[pos];
+          length++;
+        }
+      pos++;
+    }
+  word[length] = STR_END;
+
+  if (length == 0)
+    {
+      return 0;
+    }
+
+  pos += skip_white(line + pos);
+  if (!is_line_end(line[pos]))
+    {
+      return 0;
+    }
+  return 1;
 }
 
 
-/* kind_name
-   receives: a line kind.
-   returns : a printable name for that kind. used for testing only.
-   algorithm: a switch over the four kinds. the last return guards against
-             a value that is not one of them, which a cast could produce. */
+/* A printable name for test output. */
 const char *kind_name(Line_kind kind)
 {
   if (kind == LINE_BLANK)

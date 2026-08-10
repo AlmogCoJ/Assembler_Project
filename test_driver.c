@@ -3,12 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 #include "line_parser.h"
+#include "data_image.h"
 #include "symbol_table.h"
 
 #define MAX_LINE 83        /* 80 characters + optional '\r' + '\n' + '\0' */
 #define IC_START 100       /* the address the code image is loaded at */
 #define INSTRUCTION_SIZE 4 /* every instruction of this machine takes 4 bytes */
 #define EXTERN_DIRECTIVE "extern"
+#define ENTRY_DIRECTIVE "entry"
 
 int main(int argc, char *argv[])
 {
@@ -27,6 +29,9 @@ int main(int argc, char *argv[])
   char directive[MAX_DIRECTIVE_LENGTH + 1];
   char operand[MAX_LABEL_LENGTH + 2];
   int after;                         /* where the operands begin */
+  int size;       /* how many bytes a data directive stores */
+  int is_data;    /* is the current line a data directive */
+  int data_error; /* did the data directive hold an error */
 
   if (argc < 2)
     {
@@ -59,6 +64,28 @@ int main(int argc, char *argv[])
         }
       printf("\n");
 
+      /* the name of the directive decides whether the line stores data, and
+         a label is only meaningful on a data line or on an instruction */
+      is_data = 0;
+      data_error = 0;
+      size = 0;
+      after = 0;
+      directive[0] = '\0';
+      if (kind == LINE_DIRECTIVE)
+        {
+          after = directive_name(line + rest, directive);
+          size = count_data(directive, line + rest, after, &message);
+          if (message != NULL)
+            {
+              printf("line %d: .%s: %s\n", line_number, directive, message);
+              data_error = 1;
+            }
+          else if (size > 0)
+            {
+              is_data = 1;
+            }
+        }
+
       /* A label receives the current value of IC or DC. */
       if (label[0] != '\0')
         {
@@ -77,7 +104,7 @@ int main(int argc, char *argv[])
             {
               added = add_symbol(&table, label, ic, SYMBOL_CODE);
             }
-          else if (kind == LINE_DIRECTIVE)
+          else if (is_data)
             {
               added = add_symbol(&table, label, dc, SYMBOL_DATA);
             }
@@ -91,16 +118,19 @@ int main(int argc, char *argv[])
             }
         }
 
+      /* the counters move only after the label was written down */
       if (kind == LINE_INSTRUCTION)
         {
           ic += INSTRUCTION_SIZE;
         }
-
-      /* .entry is handled in the second pass. data directives are not counted yet. */
-      if (kind == LINE_DIRECTIVE)
+      if (is_data)
         {
-          after = directive_name(line + rest, directive);
+          dc += size;
+        }
 
+      /* the directives that store no data. .entry is left to the second pass */
+      if (kind == LINE_DIRECTIVE && !is_data && !data_error)
+        {
           if (strcmp(directive, EXTERN_DIRECTIVE) == 0)
             {
               if (!single_operand(line + rest, after, operand))
@@ -130,10 +160,17 @@ int main(int argc, char *argv[])
                     }
                 }
             }
+          else if (strcmp(directive, ENTRY_DIRECTIVE) != 0)
+            {
+              printf("line %d: .%s: unknown directive\n",
+                     line_number, directive);
+            }
         }
     }
 
-  printf("\nICF = %d\n\n", ic);
+  update_data_symbols(table, ic);
+
+  printf("\nICF = %d   DCF = %d\n\n", ic, dc);
   print_symbols(table);
 
   free_symbols(table);

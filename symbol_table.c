@@ -62,6 +62,7 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
   strcpy(new_symbol->name, name);
   new_symbol->value = value;
   new_symbol->kind = kind;
+  new_symbol->is_entry = 0; /* only a .entry directive turns this on */
   new_symbol->next = NULL;
 
   if (*head == NULL)
@@ -79,6 +80,33 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
       last->next = new_symbol;
     }
   return 1;
+}
+
+/* Marks a symbol as one that other files may use. */
+int mark_entry(Symbol *head, const char *name)
+{
+  Symbol *symbol;
+
+  symbol = find_symbol(head, name);
+  if (symbol == NULL)
+    {
+      return 0;
+    }
+  symbol->is_entry = 1;
+  return 1;
+}
+
+/* Adds ICF to the value of every data symbol. Step 19 of the algorithm. */
+void update_data_symbols(Symbol *head, int icf)
+{
+  while (head != NULL)
+    {
+      if (head->kind == SYMBOL_DATA)
+        {
+          head->value += icf;
+        }
+      head = head->next;
+    }
 }
 
 /* free_symbols
@@ -103,29 +131,30 @@ void free_symbols(Symbol *head)
    returns : a printable name for that kind. used for testing only. */
 const char *symbol_kind_name(Symbol_kind kind)
 {
-  switch (kind)
+  if (kind == SYMBOL_CODE)
     {
-      case SYMBOL_CODE:
-        return "code";
-      case SYMBOL_DATA:
-        return "data";
-      case SYMBOL_EXTERNAL:
-        return "external";
+      return "code";
     }
-  return "unknown";
+  if (kind == SYMBOL_DATA)
+    {
+      return "data";
+    }
+  return "external";
 }
 
-/* print_symbols
-   receives: the head of the table. may be NULL.
-   used for testing only, to look at the table while the first pass is
-   being built. */
+/* Prints the whole table. used for testing only. */
 void print_symbols(Symbol *head)
 {
   printf("%-12s %-6s %s\n", "SYMBOL", "VALUE", "KIND");
   while (head != NULL)
     {
-      printf("%-12s %-6d %s\n", head->name, head->value,
+      printf("%-12s %-6d %s", head->name, head->value,
              symbol_kind_name(head->kind));
+      if (head->is_entry)
+        {
+          printf(", entry");
+        }
+      putchar('\n');
       head = head->next;
     }
 }

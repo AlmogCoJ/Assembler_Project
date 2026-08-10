@@ -15,6 +15,15 @@ typedef enum
   LINE_INSTRUCTION /* anything else */
 }Line_kind;
 
+/* Tells whether a character is a space or a tab.
+   receives: one character.
+   returns : 1 when it is white space inside a line, 0 when it is not. */
+int is_white(char ch);
+
+/* Tells whether a character ends the line.
+   receives: one character.
+   returns : 1 for '\n', '\r' and '\0', which all mean the line is over. */
+int is_line_end(char ch);
 /* Skips the spaces and tabs that open a line. */
 int skip_white(const char *line);
 

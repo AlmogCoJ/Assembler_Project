@@ -2,6 +2,7 @@
    Helpers for the first pass of the assembler. The full pass will use these
    functions to read labels, directives and line kinds from the .am file. */
 
+#include <ctype.h>
 #include <string.h>
 #include "line_parser.h"
 
@@ -16,12 +17,13 @@
 #define NO_LABEL 0
 #define NO_DIRECTIVE 0
 
-static int is_white(char ch)
+
+int is_white(char ch)
 {
   return ch == SPACE_CHAR || ch == TAB_CHAR;
 }
 
-static int is_line_end(char ch)
+int is_line_end(char ch)
 {
   return ch == NEWLINE_CHAR || ch == CARRIAGE_RETURN_CHAR || ch == STR_END;
 }

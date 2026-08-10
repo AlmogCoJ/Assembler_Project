@@ -10,11 +10,12 @@ typedef enum /* what the address kept in a symbol points at */
   SYMBOL_EXTERNAL /* the symbol is defined in another source file */
 }Symbol_kind;
 
-typedef struct symbol /* one link in the symbol table chain */
+typedef struct symbol
 {
   char name[MAX_LABEL_LENGTH + 1];
   int value;
-  Symbol_kind kind;
+  Symbol_kind kind; /* where the symbol sits: code, data or another file */
+  int is_entry;     /* 1 when a .entry directive named this symbol */
   struct symbol *next;
 }Symbol;
 
@@ -60,5 +61,19 @@ void print_symbols(Symbol *head);
 
 /* Returns a printable name for a symbol kind. used for testing only. */
 const char *symbol_kind_name(Symbol_kind kind);
+
+
+/* Marks a symbol as one that other files may use. Called by the second pass
+   when it meets a .entry directive.
+   receives: the head of the table, and the name from the directive.
+   returns : 1 when the symbol was found and marked, 0 when it is not in the
+             table, which the caller reports as an error. */
+int mark_entry(Symbol *head, const char *name);
+
+/* Adds the final value of IC to every data symbol, because the data image
+   sits in memory right after the code image and its real address is only
+   known once the whole file was read. Step 19 of the booklet's algorithm.
+   receives: the head of the table, and ICF. */
+void update_data_symbols(Symbol *head, int icf);
 
 #endif

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "line_parser.h"
+#include "symbol_table.h"
 
 #define MAX_LINE 83        /* 80 characters + optional '\r' + '\n' + '\0' */
 #define IC_START 100       /* the address the code image is loaded at */

@@ -55,8 +55,18 @@ int main(int argc, char *argv[])
   while (fgets(line, MAX_LINE, input) != NULL)
     {
       line_number++;
-      rest = find_label(line, label);
-      kind = classify_line(line + rest);
+
+      /* the booklet checks for a comment or an empty line first. a label
+         is looked for only on a line that actually holds a statement, so
+         a ';' line that happens to hold a ':' is not read as a label */
+      kind = classify_line(line);
+      rest = 0;
+      label[0] = '\0';
+      if (kind != LINE_COMMENT && kind != LINE_BLANK)
+        {
+          rest = find_label(line, label);
+          kind = classify_line(line + rest);
+        }
 
       printf("line %2d: %-12s%s\n", line_number, kind_name(kind), label);
 

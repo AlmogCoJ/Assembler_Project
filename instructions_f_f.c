@@ -1,6 +1,25 @@
 /*extrecting instructions data*/
 #include "instructions_f.h"
 
+
+#define R 1
+#define I 2
+#define J 3
+
+#define REG_REG_REG 1
+#define REG_REG 2
+
+#define REG_IMM_REG 3
+#define REG_REG_LABEL 4
+
+#define LABEL_OR_REG 5
+#define LABEL 6
+#define NONE 0
+
+#define IMM_MIN -32768
+#define IMM_MAX 32767
+#define IMM_FAIL 32768
+
 typedef struct
 {
     int reg1;
@@ -11,6 +30,41 @@ typedef struct
     int is_reg;
 } Operand;
 
+/*send the index after the instruction name - extracting the data to struct base on operand_pattern*/
+void extract_insdata(Operand *curr_ope , const char *line ,const Instruction *ins )
+  {
+    switch(ins->operand_pattern)
+      {
+        case REG_REG_REG:
+          get_REG_REG_REG(line,curr_ope);
+          break;
+          
+        case REG_REG:
+          get_REG_REG(line,curr_ope);
+          break;
+          
+        case REG_IMM_REG:
+          get_REG_IMM_REG(line,curr_ope);
+          break;
+          
+        case REG_REG_LABEL:
+          get_REG_REG_LABEL(line,curr_ope);
+          break;
+          
+        case LABEL_OR_REG:
+          get_LABEL_OR_REG(line,curr_ope);
+          break;
+          
+        case LABEL:
+          get_LABEL(line,curr_ope);
+          break;
+        
+        case NONE:
+          break;
+      }
+  }
+
+
 
 
 void copy_label(const char *line, int *pos, char *lname)
@@ -18,7 +72,6 @@ void copy_label(const char *line, int *pos, char *lname)
     int i;
 
     i = 0;
-
 
     while(line[*pos]!=' ' && line[*pos]!='\t' && line[*pos]!='\n'&&line[*pos]!='\0')
       {

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include "Pre_assembler.h"
 #define MAX_LINE 82
+
 typedef struct /* storing the full mcros in structs*/
 {
   char name[MAX_LINE];
@@ -11,6 +12,7 @@ typedef struct /* storing the full mcros in structs*/
 }Macro;
 
 /*-----prototypes---------*/
+
 int find_mcro(const char *line);
 void store_mcro(Macro *mac, const char *line, int name_pos);
 int find_mcroend(const char *line);
@@ -33,7 +35,7 @@ char *pre_assembler(const char *input_filename)
   char *output_fname;
   FILE *output;
   char line[MAX_LINE];
-  int copy_mcro;/*did we finish mcro? if not we copy 1=we copy=mcroend not found , 0= mcroend found dont finish copy*/
+  int copy_mcro;/*did we finish mcro? if not we copy 1=we copy=mcroend not found , 0= mcroend found dont finish copy , -1= bad mcroend */
   int fmcro;/*are we inside a mcro? 1=yes , 0=no*/
   int l_check;/*checks the rest of the line to make sure we only get txt after '\n'*/
   int line_num;
@@ -117,6 +119,12 @@ char *pre_assembler(const char *input_filename)
                 
           if(fmcro==1)/*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/
             {
+              if(copy_mcro ==-1)
+                {
+                  printf("invalid mcroend was found in line %d \n",line_num);
+                  file_error=1;
+                  continue;
+                }
               if(copy_mcro ==1)
                 {
                   if (store_mcrotxt(&mcros[mcros_count], line) == 0)
@@ -204,7 +212,7 @@ int find_mcro(const char *line)
     return -1;
 }
 
-/*mcroend search function - return 1 if no mcroend in line - else return 0  --------------------- return 0 if mcroend was found, otherwise return 1---------------------*/
+/*mcroend search function - return 0 if mcroend was found, otherwise return 1 and -1 if mcroend was bad---------------------*/
 int find_mcroend(const char *line)
 {
   while (*line == ' '|| *line == '\t')
@@ -226,7 +234,7 @@ int find_mcroend(const char *line)
     {
       return 0;
     }
-  return 1;
+  return -1;
 }
     
     
@@ -392,18 +400,4 @@ int fmcro_call (const Macro *mcros , int mcros_count , const char *line)
     }
   return -1;
 }
-/* white finder
-int white_line (const char *line)
-{
-  int pos;
-  pos = 0;
-  while(line[pos]== ' ' || line[pos]== '\t')
-    {
-      pos++;
-    }
-  if(line[pos]==';')
-    {
-      return 1;
-    }
-  return 0;
-}*/
+

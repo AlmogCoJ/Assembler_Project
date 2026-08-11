@@ -32,7 +32,7 @@ typedef struct
     int operand_pattern;
 } Instruction;
 
-static const Instruction ins_table[] =
+const Instruction ins_table[] =
   {
     {"add", R, 1, 0, 3, REG_REG_REG},
     {"sub", R, 2, 0, 3, REG_REG_REG},

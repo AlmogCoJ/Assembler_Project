@@ -12,7 +12,7 @@
            returned, or a message that says what is wrong with the line.
 
    Assumptions: the name of the directive was already taken off the line by
-   directive_name, so it arrives here without its leading dot. The line ends
+   directive_kind, and the directive itself arrives as a Directive. The line ends
    with '\0', and may hold a '\r' before it. The sizes of the values and the
    order of the bytes come from the machine spec in the course booklet: one
    byte for .db, two for .dh, four for .dw, and the least significant byte of
@@ -20,8 +20,8 @@
    MAX_DATA_BYTES bytes of data. */
 
 #include <ctype.h>
+#include <stddef.h>
 #include <limits.h>
-#include <string.h>
 #include "line_parser.h"
 #include "data_image.h"
 
@@ -245,7 +245,7 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
 }
 
 /* Stores the values of a data directive and checks its operands. */
-int store_data(const char *name, const char *line, int pos,
+int store_data(Directive dir, const char *line, int pos,
                Data_image *image, const char **message)
 {
   int before;
@@ -254,25 +254,21 @@ int store_data(const char *name, const char *line, int pos,
   *message = NULL;
   before = image->count;
 
-  if (strcmp(name, "db") == 0)
+  if (dir == DIR_DB)
     {
       stored = store_number_data(line, pos, DB_SIZE, image, message);
     }
-  else if (strcmp(name, "dh") == 0)
+  else if (dir == DIR_DH)
     {
       stored = store_number_data(line, pos, DH_SIZE, image, message);
     }
-  else if (strcmp(name, "dw") == 0)
+  else if (dir == DIR_DW)
     {
       stored = store_number_data(line, pos, DW_SIZE, image, message);
     }
-  else if (strcmp(name, "asciz") == 0)
-    {
-      stored = store_asciz_data(line, pos, image, message);
-    }
   else
     {
-      return 0; /* not a data directive, and the message stays NULL */
+      stored = store_asciz_data(line, pos, image, message);
     }
 
   /* a line that holds an error stores nothing at all */

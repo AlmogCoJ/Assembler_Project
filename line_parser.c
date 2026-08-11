@@ -15,7 +15,6 @@
 #define DIRECTIVE_CHAR '.'
 #define LABEL_END_CHAR ':'
 #define NO_LABEL 0
-#define NO_DIRECTIVE 0
 
 
 int is_white(char ch)
@@ -59,15 +58,14 @@ int find_label(const char *line, char *name)
       pos++;
     }
 
-  if (line[pos] != LABEL_END_CHAR)
+  if (line[pos] != LABEL_END_CHAR)  /* if we reached the end of the line so its not a label */
     {
       return NO_LABEL;
     }
 
   length = pos - start;
 
-  /* an empty name, or one that is too long, is reported when the name is
-     checked. at this stage the line is treated as having no label. */
+  /* for now illegal labels treated as no label */
   if (length == 0 || length > MAX_LABEL_LENGTH)
     {
       return NO_LABEL;
@@ -76,7 +74,7 @@ int find_label(const char *line, char *name)
   strncpy(name, line + start, length);
   name[length] = STR_END;
 
-  return pos + 1;
+  return pos + 1; /* returns the index when the the label end */
 }
 
 /* Decide whether a line is blank, comment, directive or instruction. */
@@ -103,34 +101,41 @@ Line_kind classify_line(const char *line)
   return LINE_INSTRUCTION;
 }
 
-/* Copy a directive name without its leading dot. */
-int directive_name(const char *line, char *name)
+/* Tells which directive a line holds.
+   receives: a line that opens with a '.', the address of an index that
+             receives where the operands begin, and the address of a
+             Directive that receives which one it is.
+   returns : 1 when the name is one of the six directives, 0 when it is not.
+   algorithm: the name is compared in place, without being copied, and a name
+             matches only when white space or the end of the line comes right
+             after it, so that .dbx does not pass as .db. the order of the
+             names must stay the same as the order of the Directive enum. */
+int directive_kind(const char *line, int *operands_at, Directive *dir)
 {
+  const char *names[] = {"db", "dh", "dw", "asciz", "entry", "extern", NULL};
   int pos;
   int length;
-
-  name[0] = STR_END;
+  int i;
 
   pos = skip_white(line);
   if (line[pos] != DIRECTIVE_CHAR)
     {
-      return NO_DIRECTIVE;
+      return 0;
     }
-  pos++;
+  pos++; /* the dot is not part of the name */
 
-  length = 0;
-  while (!is_white(line[pos]) && !is_line_end(line[pos]))
+  for (i = 0; names[i] != NULL; i++)
     {
-      if (length < MAX_DIRECTIVE_LENGTH)
+      length = (int)strlen(names[i]);
+      if (strncmp(line + pos, names[i], length) == 0 &&
+          (is_white(line[pos + length]) || is_line_end(line[pos + length])))
         {
-          name[length] = line[pos];
-          length++;
+          *dir = (Directive)i;
+          *operands_at = pos + length;
+          return 1;
         }
-      pos++;
     }
-  name[length] = STR_END;
-
-  return pos;
+  return 0;
 }
 
 /* Read one word operand, used for directives like .extern. */

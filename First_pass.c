@@ -1,5 +1,5 @@
 
-#define MAX_LINE 82;
+#define MAX_LINE 83;
 
 
 
@@ -17,15 +17,29 @@ int first_pass(const char *am_file)
   int ins_valid;
   int error;/* 1 we found error in this file , 0 no error found*/
   const Instruction *ins;/*keeps ins data from the insruction table*/
-  unsigned char *code_image;/
+  unsigned char *code_image;
+  unsigned char *data_image;
   int code_size;
+  int rest;
+  int has_label;
+  int after;
+  int size;
+  char label[MAX_LABEL + 2];
+  int kind;/* what is the line kind  0 if empty 1 if comment 2 if data 3 if instruction*/
   
   line number = 0;
   IC = 100;
   DC =0;
   error=0;
   code_image= NULL;
+  data_image= NULL;
   code_size=0;
+  rest = 0;
+  has_label= 0;
+  after= 0;
+  size= 0;
+  kind =0;
+  
   
   input = fopen(am_file,"r");
   if(input == NULL)
@@ -44,6 +58,25 @@ int first_pass(const char *am_file)
         }
     }
     /* here ido finds instruction command */
+    kind =classify_line(line);
+    if(kind == 2)
+      {
+        /* data - ido*/
+      }
+    if(kind == 3)
+      {
+        /* instruction almog */
+      }
+    rest = find_label(line, label);/* if theres a label we get the index after the label , else we get 0*/
+    if(rest!=0)
+      {
+        has_label=1;  
+      }
+    if(rest == 0)
+      {
+        has_label=0;
+      }
+    /* ----- do we test other line kind??----------*/
     ins = find_ins(name);
     if(ins != NULL)
       {

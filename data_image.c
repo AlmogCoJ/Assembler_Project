@@ -17,7 +17,13 @@
    order of the bytes come from the machine spec in the course booklet: one
    byte for .db, two for .dh, four for .dw, and the least significant byte of
    a value is stored first. A source file is assumed to store no more than
-   MAX_DATA_BYTES bytes of data. */
+   MAX_DATA_BYTES bytes of data.
+
+   Every value must fit the signed range of its directive in two's
+   complement, which the booklet asks for on page 33. The example on that
+   same page, ".dh 0, -60431, 1700, 3, -1", is taken to be an error in the
+   booklet: -60431 needs seventeen bits and cannot be held in two bytes,
+   and so this assembler reports it. */
 
 #include <ctype.h>
 #include <stddef.h>
@@ -31,13 +37,13 @@
 #define DH_SIZE 2 /* .dh keeps two bytes per value */
 #define DW_SIZE 4 /* .dw keeps four bytes per value */
 #define BITS_IN_BYTE 8
-#define BYTE_MASK 0xFFUL
-#define BYTE_MIN (-128L)         /* the range of one byte in two's complement */
-#define BYTE_MAX 127L
-#define HALF_MIN (-32768L)       /* the range of two bytes */
-#define HALF_MAX 32767L
-#define WORD_MIN (-2147483647L - 1L) /* the range of four bytes */
-#define WORD_MAX 2147483647L
+#define DB_MIN_VALUE (-128L)
+#define DB_MAX_VALUE 127L
+#define DH_MIN_VALUE (-32768L)
+#define DH_MAX_VALUE 32767L
+#define DW_MIN_VALUE (-2147483647L - 1L)
+#define DW_MAX_VALUE 2147483647L
+#define ONE_BYTE_MASK 255UL
 
 /* Empties a data image, before a new source file is read. */
 void clear_data_image(Data_image *image)
@@ -113,13 +119,13 @@ static int value_fits(long value, int value_size)
 {
   if (value_size == DB_SIZE)
     {
-      return value >= BYTE_MIN && value <= BYTE_MAX;
+      return value >= DB_MIN_VALUE && value <= DB_MAX_VALUE;
     }
   if (value_size == DH_SIZE)
     {
-      return value >= HALF_MIN && value <= HALF_MAX;
+      return value >= DH_MIN_VALUE && value <= DH_MAX_VALUE;
     }
-  return value >= WORD_MIN && value <= WORD_MAX;
+  return value >= DW_MIN_VALUE && value <= DW_MAX_VALUE;
 }
 
 /* Stores one value in the image, least significant byte first.
@@ -141,7 +147,7 @@ static int store_value(Data_image *image, long value, int value_size)
   for (i = 0; i < value_size; i++)
     {
       image->bytes[image->count] =
-          (unsigned char)((bits >> (BITS_IN_BYTE * i)) & BYTE_MASK);
+          (unsigned char)((bits >> (BITS_IN_BYTE * i)) & ONE_BYTE_MASK);
       image->count++;
     }
   return 1;

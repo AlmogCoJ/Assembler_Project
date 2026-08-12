@@ -46,6 +46,7 @@ int find_label(const char *line, char *name)
   int start;
   int pos;
   int length;
+  int copy_length;
 
   name[0] = STR_END;
 
@@ -58,25 +59,26 @@ int find_label(const char *line, char *name)
       pos++;
     }
 
-  if (line[pos] != LABEL_END_CHAR)  /* if we reached the end of the line so its not a label */
+  /* the first word did not end with ':', so this line has no label */
+  if (line[pos] != LABEL_END_CHAR)
     {
       return NO_LABEL;
     }
 
   length = pos - start;
 
-  /* for now illegal labels treated as no label */
-  if (length == 0 || length > MAX_LABEL_LENGTH)
+  /* keep one extra character, so valid_label_name can detect "too long" */
+  copy_length = length;
+  if (copy_length > MAX_LABEL_LENGTH + 1)
     {
-      return NO_LABEL;
+      copy_length = MAX_LABEL_LENGTH + 1;
     }
 
-  strncpy(name, line + start, length);
-  name[length] = STR_END;
+  strncpy(name, line + start, copy_length);
+  name[copy_length] = STR_END;
 
-  return pos + 1; /* returns the index when the the label end */
+  return pos + 1; /* index after ':' */
 }
-
 /* Decide whether a line is blank, comment, directive or instruction. */
 Line_kind classify_line(const char *line)
 {
@@ -101,15 +103,11 @@ Line_kind classify_line(const char *line)
   return LINE_INSTRUCTION;
 }
 
-/* Tells which directive a line holds.
-   receives: a line that opens with a '.', the address of an index that
-             receives where the operands begin, and the address of a
-             Directive that receives which one it is.
-   returns : 1 when the name is one of the six directives, 0 when it is not.
-   algorithm: the name is compared in place, without being copied, and a name
-             matches only when white space or the end of the line comes right
-             after it, so that .dbx does not pass as .db. the order of the
-             names must stay the same as the order of the Directive enum. */
+/* Checks which directive appears at the start of the line.
+   The line should start with '.'. If the directive is known, dir gets its
+   type and operands_at gets the place where the operands begin.
+   Returns 1 for a known directive, or 0 for an unknown one.
+   The check also makes sure that ".dbx" is not accepted as ".db". */
 int directive_kind(const char *line, int *operands_at, Directive *dir)
 {
   const char *names[] = {"db", "dh", "dw", "asciz", "entry", "extern", NULL};

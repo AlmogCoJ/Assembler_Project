@@ -3,7 +3,7 @@
 
 #include "symbol_table.h"
 
-typedef enum /* the kinds of source lines the first pass recognizes */
+typedef enum /* possible kinds of lines in the source file */
 {
   LINE_BLANK,      /* empty line, or only spaces and tabs */
   LINE_COMMENT,    /* first non white character is ';' */
@@ -11,63 +11,50 @@ typedef enum /* the kinds of source lines the first pass recognizes */
   LINE_INSTRUCTION /* anything else */
 }Line_kind;
 
-typedef enum /* the six directives the language has */
+typedef enum /* the directives supported by the assembler */
 {
-  DIR_DB,     /* .db     one byte per value */
-  DIR_DH,     /* .dh     two bytes per value */
-  DIR_DW,     /* .dw     four bytes per value */
-  DIR_ASCIZ,  /* .asciz  a string and a closing zero */
-  DIR_ENTRY,  /* .entry  the second pass marks the symbol */
-  DIR_EXTERN  /* .extern a symbol that lives in another source file */
+  DIR_DB,     /* .db     one byte per number */
+  DIR_DH,     /* .dh     two bytes per number */
+  DIR_DW,     /* .dw     four bytes per number */
+  DIR_ASCIZ,  /* .asciz  string plus '\0' */
+  DIR_ENTRY,  /* .entry  handled in the second pass */
+  DIR_EXTERN  /* .extern external symbol */
 }Directive;
 
 /*-----prototypes---------*/
 
-/* Tells whether a character is a space or a tab.
-   receives: one character.
-   returns : 1 when it is white space inside a line, 0 when it is not. */
+/* Checks if the character is a space or a tab. */
 int is_white(char ch);
 
-/* Tells whether a character ends the line.
-   receives: one character.
-   returns : 1 for '\n', '\r' and '\0', which all mean the line is over. */
+/* Checks if the character is the end of the current line. */
 int is_line_end(char ch);
 
-/* Skips the spaces and tabs that open a line.
-   receives: a source line.
-   returns : the index of the first character that is not a space or a tab. */
+/* Skips spaces and tabs at the start of a line.
+   Returns the index of the first real character. */
 int skip_white(const char *line);
 
-/* Takes a label definition off the front of a line.
-   receives: a line, and a buffer of MAX_LABEL_LENGTH + 1 characters.
-   returns : the index where the statement begins, or zero when there is no
-             label, and then the buffer is left empty. */
+/* Looks for a label at the start of the line.
+   If a label is found, its name is copied into name and the function returns
+   the index after the ':'.
+   name should have room for MAX_LABEL_LENGTH + 2 chars, so a too-long label
+   can still be checked later.
+   If there is no label, name is emptied and 0 is returned. */
 int find_label(const char *line, char *name);
 
-/* Tells which kind of statement a line holds.
-   receives: a line, from the index that find_label returned.
-   returns : LINE_BLANK, LINE_COMMENT, LINE_DIRECTIVE or LINE_INSTRUCTION. */
+/* Checks what kind of line this is: blank, comment, directive or instruction. */
 Line_kind classify_line(const char *line);
 
-/* Returns a printable name for a line kind. used for testing only.
-   receives: a line kind.
-   returns : a constant string, which must not be changed. */
+/* Returns a simple text name for a line kind. Used only for tests. */
 const char *kind_name(Line_kind kind);
 
-/* Tells which directive a line holds.
-   receives: a line that opens with a '.', the address of an index that
-             receives where the operands begin, and the address of a
-             Directive that receives which one it is.
-   returns : 1 when the name is one of the six directives of the language,
-             and 0 when it is not, which the caller reports as an unknown
-             directive. on 0 neither of the two addresses is written. */
+/* Checks which directive appears in the line.
+   If the directive is legal, dir gets its type and operands_at gets the index
+   where the operands start.
+   Returns 1 for a known directive, or 0 for an unknown directive. */
 int directive_kind(const char *line, int *operands_at, Directive *dir);
 
-/* Reads the single operand of a directive.
-   receives: a line, the index to start at, and a buffer of
-             MAX_LABEL_LENGTH + 2 characters.
-   returns : 1 when exactly one word was found, 0 when none was found or
-             when more text follows it. */
+/* Reads one operand from a directive line.
+   Returns 1 only if exactly one word was found and nothing extra follows it. */
 int single_operand(const char *line, int pos, char *word);
 
 #endif

@@ -1,13 +1,9 @@
 /* symbol_table.c
-   The symbol table of the assembler.
-   Every label that the first pass finds in the source file is kept here,
-   together with the address that was given to it and the kind of thing it
-   marks. The second pass then looks up the address of any label by name.
+   This file keeps all the labels that were found in the source file.
+   For each label we save its name, value and kind.
 
-   The table is a linked list because the number of labels in a source file
-   is not known in advance. Each link is allocated on its own, and new links
-   are attached at the end, so the table keeps the order in which the labels
-   were found in the source file. */
+   I used a linked list because I dont know in advance how many labels
+   the source file will have. New symbols are added to the end of the list. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,12 +12,7 @@
 #include <ctype.h>
 
 /* find_symbol
-   receives: the head of the symbol table, which may be NULL, and a name.
-   returns : a pointer to the symbol that carries that name, or NULL if the
-             name is not in the table.
-   algorithm: walks the links one after another and compares the names.
-              head is a local copy of the pointer, so moving it does not
-              change the table of the caller. */
+   Looks for a symbol by name returns a pointer to it if it exists, or NULL if it was not found. */
 Symbol *find_symbol(Symbol *head, const char *name)
 {
   while (head != NULL)
@@ -36,18 +27,9 @@ Symbol *find_symbol(Symbol *head, const char *name)
 }
 
 /* add_symbol
-   receives: the address of the table head, the name of the new symbol, its
-             value and its kind. the head may point to NULL, which means the
-             table is still empty. the name must be at most
-             MAX_LABEL_LENGTH characters long, and the caller must have
-             checked that it is not already in the table.
-   returns : 1 when the symbol was added, 0 when memory could not be
-             allocated.
-   algorithm: allocates one link and fills it. an empty table receives the
-              new link as its head, otherwise the list is walked to its last
-              link and the new one is attached after it. the address of the
-              head is received, and not the head itself, because attaching
-              the first link changes the head of the caller. */
+   Adds a new symbol to the end of the table.
+   The caller should already check that the name is legal and not already used.
+   Returns 1 if the symbol was added, or 0 if malloc failed. */
 int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
 {
   Symbol *new_symbol;
@@ -62,7 +44,7 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
   strcpy(new_symbol->name, name);
   new_symbol->value = value;
   new_symbol->kind = kind;
-  new_symbol->is_entry = 0; /* only a .entry directive turns this on */
+  new_symbol->is_entry = 0; /* .entry can turn this on later */
   new_symbol->next = NULL;
 
   if (*head == NULL)
@@ -96,7 +78,7 @@ int mark_entry(Symbol *head, const char *name)
   return 1;
 }
 
-/* Adds ICF to the value of every data symbol. Step 19 of the algorithm. */
+/* Adds ICF to every data symbol, as required at the end of the first pass. */
 void update_data_symbols(Symbol *head, int icf)
 {
   while (head != NULL)
@@ -109,11 +91,7 @@ void update_data_symbols(Symbol *head, int icf)
     }
 }
 
-/* free_symbols
-   receives: the head of the table. may be NULL, and then nothing is done.
-   algorithm: the address of the next link is kept before the current link
-              is released, because a link may not be read after it was
-              freed. */
+/* Frees all the symbols in the table. */
 void free_symbols(Symbol *head)
 {
   Symbol *next;
@@ -126,9 +104,7 @@ void free_symbols(Symbol *head)
     }
 }
 
-/* symbol_kind_name
-   receives: a symbol kind.
-   returns : a printable name for that kind. used for testing only. */
+/* Returns a short name for the symbol kind. mostly used for testing. */
 const char *symbol_kind_name(Symbol_kind kind)
 {
   if (kind == SYMBOL_CODE)

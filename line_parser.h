@@ -3,58 +3,51 @@
 
 #include "symbol_table.h"
 
-typedef enum /* possible kinds of lines in the source file */
+/* The possible kinds of source lines. */
+typedef enum
 {
-  LINE_BLANK,      /* empty line, or only spaces and tabs */
-  LINE_COMMENT,    /* first non white character is ';' */
-  LINE_DIRECTIVE,  /* first non white character is '.' */
-  LINE_INSTRUCTION /* anything else */
-}Line_kind;
+  LINE_BLANK,
+  LINE_COMMENT,
+  LINE_DIRECTIVE,
+  LINE_INSTRUCTION
+} Line_kind;
 
-typedef enum /* the directives supported by the assembler */
+/* The directives supported by the assembler.
+   Keep this order the same as the names array in line_parser.c. */
+typedef enum
 {
-  DIR_DB,     /* .db     one byte per number */
-  DIR_DH,     /* .dh     two bytes per number */
-  DIR_DW,     /* .dw     four bytes per number */
-  DIR_ASCIZ,  /* .asciz  string plus '\0' */
-  DIR_ENTRY,  /* .entry  handled in the second pass */
-  DIR_EXTERN  /* .extern external symbol */
-}Directive;
+  DIR_DB,
+  DIR_DH,
+  DIR_DW,
+  DIR_ASCIZ,
+  DIR_ENTRY,
+  DIR_EXTERN
+} Directive;
 
-/*-----prototypes---------*/
-
-/* Checks if the character is a space or a tab. */
+/* Returns 1 for a space or tab, otherwise 0. */
 int is_white(char ch);
 
-/* Checks if the character is the end of the current line. */
+/* Returns 1 when the character ends a line, otherwise 0. */
 int is_line_end(char ch);
 
-/* Skips spaces and tabs at the start of a line.
-   Returns the index of the first real character. */
+/* Returns the position after the spaces and tabs. */
 int skip_white(const char *line);
 
-/* Looks for a label at the start of the line.
-   If a label is found, its name is copied into name and the function returns
-   the index after the ':'.
-   name should have room for MAX_LABEL_LENGTH + 2 chars, so a too-long label
-   can still be checked later.
-   If there is no label, name is emptied and 0 is returned. */
+/* Copies a label from the start of the line into name.
+   name must have room for MAX_LABEL_LENGTH + 2 characters.
+   Returns the position after ':', or 0 if there is no label. */
 int find_label(const char *line, char *name);
 
-/* Checks what kind of line this is: blank, comment, directive or instruction. */
+/* Checks if the line is blank, a comment, a directive or an instruction. */
 Line_kind classify_line(const char *line);
 
-/* Returns a simple text name for a line kind. Used only for tests. */
-const char *kind_name(Line_kind kind);
-
-/* Checks which directive appears in the line.
-   If the directive is legal, dir gets its type and operands_at gets the index
-   where the operands start.
-   Returns 1 for a known directive, or 0 for an unknown directive. */
+/* Finds the directive and the position where its operands begin.
+   Returns 1 for a known directive, otherwise 0. */
 int directive_kind(const char *line, int *operands_at, Directive *dir);
 
-/* Reads one operand from a directive line.
-   Returns 1 only if exactly one word was found and nothing extra follows it. */
+/* Reads exactly one operand from the line.
+   word must have room for MAX_LABEL_LENGTH + 2 characters.
+   Returns 1 if it is valid, otherwise 0. */
 int single_operand(const char *line, int pos, char *word);
 
 #endif

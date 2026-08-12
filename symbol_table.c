@@ -1,18 +1,13 @@
 /* symbol_table.c
-   This file keeps all the labels that were found in the source file.
-   For each label we save its name, value and kind.
+   Keeps the labels that were found in the source file.
+   A linked list is used because the number of labels is not known in advance. */
 
-   I used a linked list because I dont know in advance how many labels
-   the source file will have. New symbols are added to the end of the list. */
-
-#include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include "symbol_table.h"
-#include <ctype.h>
 
-/* find_symbol
-   Looks for a symbol by name returns a pointer to it if it exists, or NULL if it was not found. */
+/* Looks for a symbol by its name. */
 Symbol *find_symbol(Symbol *head, const char *name)
 {
   while (head != NULL)
@@ -23,13 +18,11 @@ Symbol *find_symbol(Symbol *head, const char *name)
         }
       head = head->next;
     }
+
   return NULL;
 }
 
-/* add_symbol
-   Adds a new symbol to the end of the table.
-   The caller should already check that the name is legal and not already used.
-   Returns 1 if the symbol was added, or 0 if malloc failed. */
+/* Adds a new symbol to the end of the table. */
 int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
 {
   Symbol *new_symbol;
@@ -44,7 +37,7 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
   strcpy(new_symbol->name, name);
   new_symbol->value = value;
   new_symbol->kind = kind;
-  new_symbol->is_entry = 0; /* .entry can turn this on later */
+  new_symbol->is_entry = 0;
   new_symbol->next = NULL;
 
   if (*head == NULL)
@@ -53,7 +46,6 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
     }
   else
     {
-      /* stop on the last link, that is the one whose next is empty */
       last = *head;
       while (last->next != NULL)
         {
@@ -61,10 +53,11 @@ int add_symbol(Symbol **head, const char *name, int value, Symbol_kind kind)
         }
       last->next = new_symbol;
     }
+
   return 1;
 }
 
-/* Marks a symbol as one that other files may use. */
+/* Marks a symbol as entry. */
 int mark_entry(Symbol *head, const char *name)
 {
   Symbol *symbol;
@@ -74,24 +67,25 @@ int mark_entry(Symbol *head, const char *name)
     {
       return 0;
     }
+
   symbol->is_entry = 1;
   return 1;
 }
 
-/* Adds ICF to every data symbol, as required at the end of the first pass. */
-void update_data_symbols(Symbol *head, int icf)
+/* Adds ICF to the address of every data symbol. */
+void update_data_symbols(Symbol *head, int ICF)
 {
   while (head != NULL)
     {
       if (head->kind == SYMBOL_DATA)
         {
-          head->value += icf;
+          head->value += ICF;
         }
       head = head->next;
     }
 }
 
-/* Frees all the symbols in the table. */
+/* Frees the whole symbol table. */
 void free_symbols(Symbol *head)
 {
   Symbol *next;
@@ -104,47 +98,7 @@ void free_symbols(Symbol *head)
     }
 }
 
-/* Returns a short name for the symbol kind. mostly used for testing. */
-const char *symbol_kind_name(Symbol_kind kind)
-{
-  if (kind == SYMBOL_CODE)
-    {
-      return "code";
-    }
-  if (kind == SYMBOL_DATA)
-    {
-      return "data";
-    }
-  return "external";
-}
-
-/* Prints the whole table. used for testing only. */
-void print_symbols(Symbol *head)
-{
-  printf("%-12s %-6s %s\n", "SYMBOL", "VALUE", "KIND");
-  while (head != NULL)
-    {
-      printf("%-12s %-6d %s", head->name, head->value,
-             symbol_kind_name(head->kind));
-      if (head->is_entry)
-        {
-          printf(", entry");
-        }
-      putchar('\n');
-      head = head->next;
-    }
-}
-
-/* is_operation_name
-   receives: a name. must not be NULL.
-   returns : 1 when the name is one of the operation names of the machine,
-             0 when it is not.
-   to do: the operation names belong to the module that holds the
-          instruction table. when that module is ready, the whole body of
-          this function becomes one line:
-              return find_ins(name) != NULL;
-          the list below is here only so that the symbol table can be
-          tested before that module exists. */
+/* Checks if a name is an instruction name. */
 static int is_operation_name(const char *name)
 {
   const char *operations[] = {
@@ -165,56 +119,37 @@ static int is_operation_name(const char *name)
           return 1;
         }
     }
+
   return 0;
 }
 
-/* is_reserved_word
-   receives: a name. must not be NULL.
-   returns : 1 when the name is a reserved word of the assembly language,
-             0 when it is free to be used as a label.
-   algorithm: an operation name is refused by is_operation_name, and the
-             directive names and the two macro keywords are checked here.
-             the comparison is case sensitive, because the booklet refuses
-             add and asciz but allows Add and ASCiz. the directive names are
-             kept without their leading dot, because a label holds letters
-             and digits only and could never carry one. */
+/* Checks if a name is reserved by the assembler. */
 int is_reserved_word(const char *name)
 {
-  const char *others[] = {
+  const char *other_names[] = {
     "db", "dh", "dw", "asciz", "entry", "extern",
     "mcro", "mcroend",
     NULL
   };
   int i;
 
-  if (is_operation_name(name))
+  if (is_operation_name(name) == 1)
     {
       return 1;
     }
 
-  for (i = 0; others[i] != NULL; i++)
+  for (i = 0; other_names[i] != NULL; i++)
     {
-      if (strcmp(name, others[i]) == 0)
+      if (strcmp(name, other_names[i]) == 0)
         {
           return 1;
         }
     }
+
   return 0;
 }
 
-/* valid_label_name
-   receives: a name, taken from a label definition or from the operand of an
-             .extern or an .entry directive, and the address of a pointer
-             that receives the reason the name was refused. neither may be
-             NULL.
-   returns : 1 when the name may be used as a symbol, 0 when it may not.
-             when 0 is returned, message points at a constant string that
-             says which rule was broken, so that the caller can print it
-             together with the number of the line. when 1 is returned,
-             message is set to NULL.
-   algorithm: the rules of the booklet are checked one after another, from
-             the cheapest to the most expensive, and the first rule that
-             fails decides the message. */
+/* Checks if a name can be used as a label. */
 int valid_label_name(const char *name, const char **message)
 {
   int length;
@@ -232,20 +167,22 @@ int valid_label_name(const char *name, const char **message)
       *message = "a label may hold at most 31 characters";
       return 0;
     }
-  if (!isalpha((unsigned char)name[0]))
+  if (isalpha((unsigned char)name[0]) == 0)
     {
       *message = "a label must open with a letter";
       return 0;
     }
+
   for (i = 1; i < length; i++)
     {
-      if (!isalnum((unsigned char)name[i]))
+      if (isalnum((unsigned char)name[i]) == 0)
         {
           *message = "a label may hold letters and digits only";
           return 0;
         }
     }
-  if (is_reserved_word(name))
+
+  if (is_reserved_word(name) == 1)
     {
       *message = "a label may not be a reserved word of the language";
       return 0;

@@ -1,8 +1,6 @@
 /* line_parser.c
-   Helpers for the first pass of the assembler. The full pass will use these
-   functions to read labels, directives and line kinds from the .am file. */
+   Small functions that help read one line from the .am file. */
 
-#include <ctype.h>
 #include <string.h>
 #include "line_parser.h"
 
@@ -16,31 +14,38 @@
 #define LABEL_END_CHAR ':'
 #define NO_LABEL 0
 
-
 int is_white(char ch)
 {
-  return ch == SPACE_CHAR || ch == TAB_CHAR;
+  if (ch == SPACE_CHAR || ch == TAB_CHAR)
+    {
+      return 1;
+    }
+  return 0;
 }
 
 int is_line_end(char ch)
 {
-  return ch == NEWLINE_CHAR || ch == CARRIAGE_RETURN_CHAR || ch == STR_END;
+  if (ch == NEWLINE_CHAR || ch == CARRIAGE_RETURN_CHAR || ch == STR_END)
+    {
+      return 1;
+    }
+  return 0;
 }
 
-/* Skip spaces and tabs at the start of a line. */
+/* Skips spaces and tabs and returns the next position. */
 int skip_white(const char *line)
 {
-  int i;
+  int pos;
 
-  i = 0;
-  while (is_white(line[i]))
+  pos = 0;
+  while (is_white(line[pos]) == 1)
     {
-      i++;
+      pos++;
     }
-  return i;
+  return pos;
 }
 
-/* Copy a label from the start of the line, if one exists. */
+/* Finds a label at the start of a line and copies its name. */
 int find_label(const char *line, char *name)
 {
   int start;
@@ -49,26 +54,25 @@ int find_label(const char *line, char *name)
   int copy_length;
 
   name[0] = STR_END;
-
   start = skip_white(line);
   pos = start;
 
-  while (line[pos] != LABEL_END_CHAR && !is_white(line[pos]) &&
-         !is_line_end(line[pos]))
+  while (line[pos] != LABEL_END_CHAR &&
+         is_white(line[pos]) == 0 &&
+         is_line_end(line[pos]) == 0)
     {
       pos++;
     }
 
-  /* the first word did not end with ':', so this line has no label */
   if (line[pos] != LABEL_END_CHAR)
     {
       return NO_LABEL;
     }
 
   length = pos - start;
-
-  /* keep one extra character, so valid_label_name can detect "too long" */
   copy_length = length;
+
+  /* One extra character is enough to notice that the label is too long. */
   if (copy_length > MAX_LABEL_LENGTH + 1)
     {
       copy_length = MAX_LABEL_LENGTH + 1;
@@ -77,9 +81,10 @@ int find_label(const char *line, char *name)
   strncpy(name, line + start, copy_length);
   name[copy_length] = STR_END;
 
-  return pos + 1; /* index after ':' */
+  return pos + 1;
 }
-/* Decide whether a line is blank, comment, directive or instruction. */
+
+/* Checks what kind of line this is. */
 Line_kind classify_line(const char *line)
 {
   int pos;
@@ -88,7 +93,7 @@ Line_kind classify_line(const char *line)
   pos = skip_white(line);
   first = line[pos];
 
-  if (is_line_end(first))
+  if (is_line_end(first) == 1)
     {
       return LINE_BLANK;
     }
@@ -103,14 +108,13 @@ Line_kind classify_line(const char *line)
   return LINE_INSTRUCTION;
 }
 
-/* Checks which directive appears at the start of the line.
-   The line should start with '.'. If the directive is known, dir gets its
-   type and operands_at gets the place where the operands begin.
-   Returns 1 for a known directive, or 0 for an unknown one.
-   The check also makes sure that ".dbx" is not accepted as ".db". */
+/* Finds which directive appears at the start of the line. */
 int directive_kind(const char *line, int *operands_at, Directive *dir)
 {
-  const char *names[] = {"db", "dh", "dw", "asciz", "entry", "extern", NULL};
+  /* This order must stay the same as the Directive enum. */
+  const char *names[] = {
+    "db", "dh", "dw", "asciz", "entry", "extern", NULL
+  };
   int pos;
   int length;
   int i;
@@ -120,33 +124,36 @@ int directive_kind(const char *line, int *operands_at, Directive *dir)
     {
       return 0;
     }
-  pos++; /* the dot is not part of the name */
+
+  pos++; /* Skip the dot before the directive name. */
 
   for (i = 0; names[i] != NULL; i++)
     {
       length = (int)strlen(names[i]);
+
       if (strncmp(line + pos, names[i], length) == 0 &&
-          (is_white(line[pos + length]) || is_line_end(line[pos + length])))
+          (is_white(line[pos + length]) == 1 ||
+           is_line_end(line[pos + length]) == 1))
         {
           *dir = (Directive)i;
           *operands_at = pos + length;
           return 1;
         }
     }
+
   return 0;
 }
 
-/* Read one word operand, used for directives like .extern. */
+/* Reads one operand and makes sure there is nothing after it. */
 int single_operand(const char *line, int pos, char *word)
 {
   int length;
 
   word[0] = STR_END;
-
   pos += skip_white(line + pos);
-
   length = 0;
-  while (!is_white(line[pos]) && !is_line_end(line[pos]))
+
+  while (is_white(line[pos]) == 0 && is_line_end(line[pos]) == 0)
     {
       if (length <= MAX_LABEL_LENGTH)
         {
@@ -155,6 +162,7 @@ int single_operand(const char *line, int pos, char *word)
         }
       pos++;
     }
+
   word[length] = STR_END;
 
   if (length == 0)
@@ -163,28 +171,10 @@ int single_operand(const char *line, int pos, char *word)
     }
 
   pos += skip_white(line + pos);
-  if (!is_line_end(line[pos]))
+  if (is_line_end(line[pos]) == 0)
     {
       return 0;
     }
+
   return 1;
-}
-
-
-/* A printable name for test output. */
-const char *kind_name(Line_kind kind)
-{
-  if (kind == LINE_BLANK)
-    {
-      return "blank";
-    }
-  if (kind == LINE_COMMENT)
-    {
-      return "comment";
-    }
-  if (kind == LINE_DIRECTIVE)
-    {
-      return "directive";
-    }
-  return "instruction";
 }

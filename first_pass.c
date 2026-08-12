@@ -200,11 +200,11 @@ int first_pass(FILE *input, Symbol **table, Data_image *image,
         }
 
       /* Empty lines and comments do not affect the first pass. */
-      kind = classify_line(line);
       if (kind == LINE_BLANK || kind == LINE_COMMENT)
         {
           continue;
         }
+      kind = classify_line(line);
 
       rest = find_label(line, label);
       if (rest != 0)

@@ -1,25 +1,33 @@
-# compiled object files
+# Compiled object files
 *.o
 
-# executables (build products, not source)
+# Executables created while building and testing
 assembler
 pre_asm
+test_fp
 test_driver
+joint_first_pass
+a.out
 
-# assembler output files generated during development.
-# NOTE: the final copies for submission will live in a submission/ folder
-# which is NOT ignored - the course requires submitting .am/.ob/.ent/.ext files.
+# Generated assembler output files
 *.am
 *.ob
 *.ent
 *.ext
 
-# editor / OS junk
+# Keep the final output files placed in submission/
+!submission/
+!submission/*.am
+!submission/*.ob
+!submission/*.ent
+!submission/*.ext
+
+# Editor and operating-system files
 *.swp
 *~
 .DS_Store
 ._*
 
-# local working copies, not part of the submission
+# Local working folders
 almog-code/
 assembler-tests/

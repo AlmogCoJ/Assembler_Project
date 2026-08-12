@@ -1,8 +1,7 @@
 
 #define MAX_LINE 83;
 
-
-
+#include "data_image.h"
 
 
 
@@ -19,16 +18,21 @@ int first_pass(const char *am_file)
   const Instruction *ins;/*keeps ins data from the insruction table*/
   Operand curr_ope;
   unsigned char *code_image;
-  unsigned char *data_image;
   unsigned long kode;/* will hold the encoded instruction */
   int code_size;
-  int rest;
-  int has_label;
-  int after;
-  int size;
+  int rest;/*-----------ido*/
+  int has_label;/*-----------ido*/
+  int after;/*-----------ido*/
+  int size;/*-----------ido*/
   char label[MAX_LABEL + 2];
   int kind;/* what is the line kind  0 if empty 1 if comment 2 if data 3 if instruction*/
   int k_check;
+  Directive dir;/*-----------ido*/
+  Data_image *image;/*-----------ido*/
+  const char *message;/*-----------ido*/
+  int is_data;/*-----------ido*/
+  Symbol *table;/*-----------ido*/
+
   
   k_check=0;
   line number = 0;
@@ -44,6 +48,8 @@ int first_pass(const char *am_file)
   size= 0;
   kind =0;
   kode=0;
+  is_data=0;
+  table = NULL;
   
   
   input = fopen(am_file,"r");
@@ -62,12 +68,43 @@ int first_pass(const char *am_file)
           continue;
         }
     }
-    /* here ido finds instruction command */
+    
     kind =classify_line(line);
+    
     if(kind == 2)
       {
         /* data - ido*/
+        if (directive_kind(line + rest, &after, &dir) == 0)
+            {
+              printf("line %d: unknown directive\n", line_number);
+              error = 1;
+            }
+          else if (dir == DIR_EXTERN)
+            {
+              if (handle_extern(table, line + rest, after, line_number, &error) == 0)                          
+                {
+                  return 1;
+                }
+            }
+          else if (dir == DIR_ENTRY)
+            {
+              /* .entry is handled in the second pass. */
+            }
+          else
+            {
+              size = store_data(dir, line + rest, after, image, &message);
+              if (message != NULL)
+                {
+                  printf("line %d: %s\n", line_number, message);
+                  error = 1;
+                }
+              else
+                {
+                  is_data = 1;
+                }  
+            }
       }
+      
     if(kind == 3)
       {
         /* instruction almog */
@@ -96,7 +133,9 @@ int first_pass(const char *am_file)
           }
         
       }
-    rest = find_label(line, label);/* if theres a label we get the index after the label , else we get 0*/
+    /* if theres a label we get the index after the label , else we get 0*/ 
+    rest = find_label(line, label);
+    
     if(rest!=0)
       {
         has_label=1;  
@@ -104,7 +143,39 @@ int first_pass(const char *am_file)
     if(rest == 0)
       {
         has_label=0;
+        /*---------------------------NOTE TO US - CHECK IF WE NEED TO PRINT ERROR ____---- UNKNKOWN LINE-----------------------------*/
       }
+      
+      if (has_label == 1 &&(kind == LINE_INSTRUCTION || is_data == 1 ||kind == LINE_BLANK || kind == LINE_COMMENT))
+        {
+          if (add_label(table, label, kind, is_data, IC, DC, line_number,&error) == 0)
+            {
+              return 1;
+            }
+        }
+      /* Save the label first, then move the correct counter. */
+      if (kind == LINE_INSTRUCTION)
+        {
+          IC += FIRST_PASS_INSTRUCTION_SIZE;
+        }
+      if (is_data == 1)
+        {
+          DC += size;
+        }
+    }
+
+  *ICF = IC;
+  *DCF = DC;
+
+    if (error == 1)
+      {
+        return 1;
+      }
+
+    update_data_symbols(*table, IC);
+    return 0;
+}
+      
       
     /* ----- do we test other line kind??----------*/
     

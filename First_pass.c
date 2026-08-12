@@ -17,8 +17,10 @@ int first_pass(const char *am_file)
   int ins_valid;
   int error;/* 1 we found error in this file , 0 no error found*/
   const Instruction *ins;/*keeps ins data from the insruction table*/
+  Operand curr_ope;
   unsigned char *code_image;
   unsigned char *data_image;
+  unsigned long kode;/* will hold the encoded instruction */
   int code_size;
   int rest;
   int has_label;
@@ -26,7 +28,9 @@ int first_pass(const char *am_file)
   int size;
   char label[MAX_LABEL + 2];
   int kind;/* what is the line kind  0 if empty 1 if comment 2 if data 3 if instruction*/
+  int k_check;
   
+  k_check=0;
   line number = 0;
   IC = 100;
   DC =0;
@@ -39,6 +43,7 @@ int first_pass(const char *am_file)
   after= 0;
   size= 0;
   kind =0;
+  kode=0;
   
   
   input = fopen(am_file,"r");
@@ -66,6 +71,30 @@ int first_pass(const char *am_file)
     if(kind == 3)
       {
         /* instruction almog */
+        
+        ins = find_ins(name);/* NOTE TO SELF - write a function to store ins name and send it*/
+        if(ins != NULL)
+          {
+            ins_valid =ins_check(line , ins );
+            if(ins_valid==0)
+              {
+                printf("Invalid data structure for instruction line %d \n" ,line_number);
+                continue;
+              }
+              
+            extract_insdata(curr_ope,line,ins);
+            kode = kidud_instruction(ins,curr_ope);
+            k_check = store_kode(&code_image , &code_size , kode);
+            
+            if(k_check ==0)
+              {
+                printf("Failed to get memory for code image array \n");
+                error=1;
+                continue;
+              }
+            IC = IC + KODE_SIZE;
+          }
+        
       }
     rest = find_label(line, label);/* if theres a label we get the index after the label , else we get 0*/
     if(rest!=0)
@@ -76,16 +105,10 @@ int first_pass(const char *am_file)
       {
         has_label=0;
       }
+      
     /* ----- do we test other line kind??----------*/
-    ins = find_ins(name);
-    if(ins != NULL)
-      {
-        ins_valid =ins_check(line , ins );
-        if(ins_valid==0)
-          {
-            printf("Invalid data structure for instruction line %d \n" ,line_number);
-          }
-      }
+    
+
 }
 
 

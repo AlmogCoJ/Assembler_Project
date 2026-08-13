@@ -1,14 +1,23 @@
 /* first_pass.c
-   Goes over the .am file once and builds the symbol table and data image.
-   The instruction part will be connected when Almog's module is ready. */
+   Reads one .am file and builds its symbol table, code image and data image. */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "first_pass.h"
+#include "instructions_f.h"
+#include "instructions_f_f.h"
+#include "kidud.h"
 #include "line_parser.h"
+#include "symbol_table.h"
+#include "data_image.h"
 
+#define FIRST_PASS_MAX_LINE 83
 #define MAX_SOURCE_CHARS 80
+#define IC_START 100
+#define INSTRUCTION_SIZE 4
 
-/* Checks if the source line has more than 80 characters. */
+/* Checks if a source line has more than 80 characters. */
 static int line_too_long(const char *line)
 {
   int length;
@@ -26,29 +35,29 @@ static int line_too_long(const char *line)
   return 0;
 }
 
-/* Checks if fgets stopped before it reached the end of the line. */
+/* Checks if fgets stopped before reading the whole line. */
 static int line_was_cut(const char *line)
 {
-  int i;
+  int pos;
 
-  i = 0;
-  while (line[i] != '\0')
+  pos = 0;
+  while (line[pos] != '\0')
     {
-      if (line[i] == '\n')
+      if (line[pos] == '\n')
         {
           return 0;
         }
-      i++;
+      pos++;
     }
 
-  if (i == FIRST_PASS_MAX_LINE - 1)
+  if (pos == FIRST_PASS_MAX_LINE - 1)
     {
       return 1;
     }
   return 0;
 }
 
-/* Skips the part of a long line that did not fit in the buffer. */
+/* Throws away the part of a long line that did not fit in the buffer. */
 static void skip_line_rest(FILE *input, const char *line)
 {
   int ch;
@@ -65,15 +74,46 @@ static void skip_line_rest(FILE *input, const char *line)
     }
 }
 
-/* Checks an .extern line and adds its symbol to the table. */
-static int handle_extern(Symbol **table, const char *line, int after,
+/* Checks a label and adds it to the symbol table. */
+static int add_label(Symbol **table, const char *label, int value,
+                     Symbol_kind symbol_kind, int line_number, int *error)
+{
+  const char *message;
+
+  if (valid_label_name(label, &message) == 0)
+    {
+      printf("line %d: %s: %s\n", line_number, label, message);
+      *error = 1;
+      return 1;
+    }
+
+  if (find_symbol(*table, label) != NULL)
+    {
+      printf("line %d: %s: the label is already defined\n",
+             line_number, label);
+      *error = 1;
+      return 1;
+    }
+
+  if (add_symbol(table, label, value, symbol_kind) == 0)
+    {
+      printf("line %d: failed to allocate the symbol table\n",
+             line_number);
+      return 0;
+    }
+
+  return 1;
+}
+
+/* Checks an .extern directive and adds its symbol to the table. */
+static int handle_extern(Symbol **table, const char *line, int operands_at,
                          int line_number, int *error)
 {
   char operand[MAX_LABEL_LENGTH + 2];
   const char *message;
   Symbol *symbol;
 
-  if (single_operand(line, after, operand) == 0)
+  if (single_operand(line, operands_at, operand) == 0)
     {
       printf("line %d: .extern expects one label name\n", line_number);
       *error = 1;
@@ -96,7 +136,7 @@ static int handle_extern(Symbol **table, const char *line, int after,
       return 1;
     }
 
-  /* Writing the same external symbol more than once is allowed. */
+  /* Repeating the same .extern directive is allowed. */
   if (symbol == NULL)
     {
       if (add_symbol(table, operand, 0, SYMBOL_EXTERNAL) == 0)
@@ -110,83 +150,74 @@ static int handle_extern(Symbol **table, const char *line, int after,
   return 1;
 }
 
-/* Checks a label and adds it with the current IC or DC value. */
-static int add_label(Symbol **table, const char *label, Line_kind kind,
-                     int is_data, int IC, int DC, int line_number,
-                     int *error)
+/* Copies the instruction name and returns the part after it. */
+static const char *instruction_operands(const char *line, char *name)
 {
-  const char *message;
+  int pos;
+  int length;
 
-  if (valid_label_name(label, &message) == 0)
-    {
-      printf("line %d: %s: %s\n", line_number, label, message);
-      *error = 1;
-      return 1;
-    }
+  pos = skip_white(line);
+  length = 0;
 
-  if (find_symbol(*table, label) != NULL)
+  while (is_white(line[pos]) == 0 && is_line_end(line[pos]) == 0)
     {
-      printf("line %d: %s: the label is already defined\n",
-             line_number, label);
-      *error = 1;
-      return 1;
-    }
-
-  if (kind == LINE_INSTRUCTION)
-    {
-      if (add_symbol(table, label, IC, SYMBOL_CODE) == 0)
+      if (length < MAX_LABEL_LENGTH)
         {
-          printf("line %d: failed to allocate the symbol table\n",
-                 line_number);
-          return 0;
+          name[length] = line[pos];
+          length++;
         }
-    }
-  else if (is_data == 1)
-    {
-      if (add_symbol(table, label, DC, SYMBOL_DATA) == 0)
-        {
-          printf("line %d: failed to allocate the symbol table\n",
-                 line_number);
-          return 0;
-        }
-    }
-  else if (kind == LINE_BLANK || kind == LINE_COMMENT)
-    {
-      printf("line %d: %s: a label must be followed by a statement\n",
-             line_number, label);
-      *error = 1;
+      pos++;
     }
 
-  return 1;
+  name[length] = '\0';
+  return line + pos;
 }
 
-/* Runs the first pass on one .am file. */
-int first_pass(FILE *input, Symbol **table, Data_image *image,
-               int *ICF, int *DCF)
+/* Runs the first pass on one expanded source file. */
+int first_pass(const char *am_file)
 {
+  FILE *input;
   char line[FIRST_PASS_MAX_LINE];
   char label[MAX_LABEL_LENGTH + 2];
+  char instruction_name[MAX_LABEL_LENGTH + 1];
+  const char *statement;
+  const char *operands;
+  const char *message;
+  const Instruction *ins;
+  Operand curr_ope;
+  Symbol *table;
+  Data_image data_image;
+  unsigned char *code_image;
+  unsigned long kode;
   Line_kind kind;
   Directive dir;
-  const char *message;
   int line_number;
   int rest;
-  int after;
-  int size;
+  int has_label;
+  int operands_at;
+  int data_size;
+  int code_size;
   int IC;
   int DC;
-  int is_data;
-  int error; /* 1 if an error was found, otherwise 0 */
-  int has_label;
+  int error;
 
-  *table = NULL;
-  clear_data_image(image);
-  IC = FIRST_PASS_IC_START;
+  input = fopen(am_file, "r");
+  if (input == NULL)
+    {
+      printf("Failed to open AM file %s\n", am_file);
+      return 1;
+    }
+
+  table = NULL;
+  code_image = NULL;
+  code_size = 0;
+  clear_data_image(&data_image);
+  IC = IC_START;
   DC = 0;
   line_number = 0;
   error = 0;
 
-  while (fgets(line, FIRST_PASS_MAX_LINE, input) != NULL)
+  while (fgets(line, sizeof(line), input) != NULL)
     {
       line_number++;
 
@@ -199,12 +230,12 @@ int first_pass(FILE *input, Symbol **table, Data_image *image,
           continue;
         }
 
-      /* Empty lines and comments do not affect the first pass. */
+      /* Comments and empty lines are ignored before looking for a label. */
+      kind = classify_line(line);
       if (kind == LINE_BLANK || kind == LINE_COMMENT)
         {
           continue;
         }
-      kind = classify_line(line);
 
       rest = find_label(line, label);
       if (rest != 0)
@@ -216,34 +247,48 @@ int first_pass(FILE *input, Symbol **table, Data_image *image,
           has_label = 0;
         }
 
-      kind = classify_line(line + rest);
-      is_data = 0;
-      size = 0;
-      after = 0;
+      statement = line + rest;
+      kind = classify_line(statement);
       message = NULL;
+      operands_at = 0;
+      data_size = 0;
 
       if (kind == LINE_DIRECTIVE)
         {
-          if (directive_kind(line + rest, &after, &dir) == 0)
+          if (directive_kind(statement, &operands_at, &dir) == 0)
             {
               printf("line %d: unknown directive\n", line_number);
               error = 1;
             }
           else if (dir == DIR_EXTERN)
             {
-              if (handle_extern(table, line + rest, after, line_number,
-                                &error) == 0)
+              /* A label before .extern has no meaning and is ignored. */
+              if (handle_extern(&table, statement, operands_at,
+                                line_number, &error) == 0)
                 {
-                  return 1;
+                  error = 1;
+                  break;
                 }
             }
           else if (dir == DIR_ENTRY)
             {
-              /* .entry is handled in the second pass. */
+              /* A label before .entry is ignored. The second pass handles it. */
             }
           else
             {
-              size = store_data(dir, line + rest, after, image, &message);
+              /* A data label gets the current DC before DC is advanced. */
+              if (has_label == 1)
+                {
+                  if (add_label(&table, label, DC, SYMBOL_DATA,
+                                line_number, &error) == 0)
+                    {
+                      error = 1;
+                      break;
+                    }
+                }
+
+              data_size = store_data(dir, statement, operands_at,
+                                     &data_image, &message);
               if (message != NULL)
                 {
                   printf("line %d: %s\n", line_number, message);
@@ -251,42 +296,79 @@ int first_pass(FILE *input, Symbol **table, Data_image *image,
                 }
               else
                 {
-                  is_data = 1;
+                  DC += data_size;
                 }
             }
         }
-
-      /* A label is saved only when it belongs to code or data. */
-      if (has_label == 1 &&
-          (kind == LINE_INSTRUCTION || is_data == 1 ||
-           kind == LINE_BLANK || kind == LINE_COMMENT))
+      else if (kind == LINE_INSTRUCTION)
         {
-          if (add_label(table, label, kind, is_data, IC, DC, line_number,
-                        &error) == 0)
+          /* A code label gets the current IC before IC is advanced. */
+          if (has_label == 1)
             {
-              return 1;
+              if (add_label(&table, label, IC, SYMBOL_CODE,
+                            line_number, &error) == 0)
+                {
+                  error = 1;
+                  break;
+                }
             }
-        }
 
-      /* Save the label first, then move the correct counter. */
-      if (kind == LINE_INSTRUCTION)
-        {
-          IC += FIRST_PASS_INSTRUCTION_SIZE;
+          operands = instruction_operands(statement, instruction_name);
+          ins = find_ins(instruction_name);
+
+          if (ins == NULL)
+            {
+              printf("line %d: unknown instruction %s\n",
+                     line_number, instruction_name);
+              error = 1;
+            }
+          else if (ins_check(operands, ins) == 0)
+            {
+              printf("line %d: invalid operands for %s\n",
+                     line_number, instruction_name);
+              error = 1;
+            }
+          else
+            {
+              memset(&curr_ope, 0, sizeof(curr_ope));
+              extract_insdata(&curr_ope, operands, ins);
+              kode = kidud_instruction(ins, &curr_ope);
+
+              if (store_kode(&code_image, &code_size, kode) == 0)
+                {
+                  printf("line %d: failed to allocate the code image\n",
+                         line_number);
+                  error = 1;
+                  break;
+                }
+            }
+
+          /* Every instruction takes four bytes, even if this line has an error. */
+          IC += INSTRUCTION_SIZE;
         }
-      if (is_data == 1)
+      else if (has_label == 1)
         {
-          DC += size;
+          printf("line %d: %s: a label must be followed by a statement\n",
+                 line_number, label);
+          error = 1;
         }
     }
 
-  *ICF = IC;
-  *DCF = DC;
-
-  if (error == 1)
+  if (error == 0)
     {
-      return 1;
+      /* At this point IC is ICF and DC is DCF. */
+      update_data_symbols(table, IC);
+
+      /*
+       * The second pass will be called here later, before these values
+       * are freed. It will receive input, table, data_image, code_image,
+       * code_size, IC and DC.
+       */
     }
 
-  update_data_symbols(*table, IC);
-  return 0;
+  free(code_image);
+  free_symbols(table);
+  fclose(input);
+
+  return error;
 }

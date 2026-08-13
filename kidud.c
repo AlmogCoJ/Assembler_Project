@@ -1,4 +1,6 @@
 /*kidud*/
+#include <stdlib.h>
+#include "kidud.h" 
 
 #define KODE_SIZE 4
 #define B_MASK 0xFFUL
@@ -15,10 +17,9 @@
 #define ADDRESS_MASK 0x1FFFFFFUL
 
 
-static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope)
-static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope)
-static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope)
-
+static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope);
+static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope);
+static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope);
 
 
 
@@ -35,25 +36,25 @@ int store_kode(unsigned char **code_image , int *code_size , unsigned long kode)
     
     *code_image = temp;
     
-    *(code_image)[*code_size]=(unsigned char)(kode & B_MASK);
+    (*code_image)[*code_size]=(unsigned char)(kode & B_MASK);
     
-    *(code_image)[*code_size +1]=(unsigned char)((kode >> 8)&B_MASK);
+    (*code_image)[*code_size +1]=(unsigned char)((kode >> 8)&B_MASK);
     
-    *(code_image)[*code_size+2]=(unsigned char)((kode >>16)&B_MASK);
+    (*code_image)[*code_size+2]=(unsigned char)((kode >>16)&B_MASK);
     
-    *(code_image)[*code_size+3]=(unsigned char)((kode >> 24)&B_MASK);
+    (*code_image)[*code_size+3]=(unsigned char)((kode >> 24)&B_MASK);
     
     *code_size = *code_size + KODE_SIZE;
     
     return 1;
-  }|
+  }
 
 
 
 
 
 /* selects the right kidud function and returns 32 bit machine code*/
-unsigned long kidud_instruction(const Instruction *ins , Operand *curr_ope)
+unsigned long kidud_instruction(const Instruction *ins , const Operand *curr_ope)
   {
     switch (ins->format)
       {

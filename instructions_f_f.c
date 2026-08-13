@@ -1,5 +1,7 @@
 /*extrecting instructions data*/
-#include "instructions_f.h"
+
+#include "instructions_f_f.h"
+
 
 
 #define R 1
@@ -20,15 +22,17 @@
 #define IMM_MAX 32767
 #define IMM_FAIL 32768
 
-typedef struct
-{
-    int reg1;
-    int reg2;
-    int reg3;
-    long imm1;
-    char label[MAX_LABEL_LENGTH + 1]; /* form ido*/
-    int is_reg;
-} Operand;
+
+
+/* ---    P r o t o t y p e s   -----*/
+void copy_label(const char *line, int *pos, char *lname);
+void get_REG_REG_REG(const char *line, Operand *curr_ope);
+void get_REG_REG(const char *line, Operand *curr_ope);
+void get_REG_IMM_REG(const char *line , Operand *curr_ope );
+void get_REG_REG_LABEL(const char *line , Operand *curr_ope);
+void get_LABEL_OR_REG(const char *line , Operand *curr_ope);
+void get_LABEL(const char *line , Operand *curr_ope);
+
 
 /*send the index after the instruction name - extracting the data to struct base on operand_pattern*/
 void extract_insdata(Operand *curr_ope , const char *line ,const Instruction *ins )

@@ -1,6 +1,7 @@
 /*holding insctructions table , checking valid instruction names , checking valid data structure*/ 
 #include <string.h>
-#include "symbols.h"
+#include "symbols_table.h"
+#include "instructions_f.h"
 
 #define R 1
 #define I 2
@@ -22,15 +23,7 @@
 
 
 
-typedef struct
-{
-    const char *name;
-    int format;
-    int funct;
-    int opcode;
-    int operand_count;
-    int operand_pattern;
-} Instruction;
+
 
 const Instruction ins_table[] =
   {

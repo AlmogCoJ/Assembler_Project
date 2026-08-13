@@ -1,10 +1,15 @@
+#include <stdio.h>
+#include <stdlib.h>
 
-#define MAX_LINE 83;
+#include "instructions_f.h"/*Almog*/
+#include "instructions_f_f.h"/*Almog*/
+#include "kidud.h"/*Almog*/
+#include "line_parser.h"/*ido*/
+#include "symbol_table.h"/*ido*/
+#include "data_image.h"/*ido*/
 
-#include "data_image.h"
-
-
-
+int comment_line (const char *line);
+int empty_line(const char *line);
 
 int first_pass(const char *am_file)
 {
@@ -28,19 +33,19 @@ int first_pass(const char *am_file)
   int kind;/* what is the line kind  0 if empty 1 if comment 2 if data 3 if instruction*/
   int k_check;
   Directive dir;/*-----------ido*/
-  Data_image *image;/*-----------ido*/
+  Data_image *image;/*-----------ido*/livdok1
   const char *message;/*-----------ido*/
   int is_data;/*-----------ido*/
   Symbol *table;/*-----------ido*/
 
   
   k_check=0;
-  line number = 0;
+  line_number = 0;
   IC = 100;
   DC =0;
   error=0;
   code_image= NULL;
-  data_image= NULL;
+  data_image= NULL;/*-----------ido*/ livdok1
   code_size=0;
   rest = 0;
   has_label= 0;
@@ -63,11 +68,10 @@ int first_pass(const char *am_file)
     {
       line_number++;
       
-      if(empty_line(line)||comment_line)
+      if(empty_line(line)|| comment_line(line))
         {
           continue;
         }
-    }
     
     kind =classify_line(line);
     
@@ -109,7 +113,7 @@ int first_pass(const char *am_file)
       {
         /* instruction almog */
         
-        ins = find_ins(name);/* NOTE TO SELF - write a function to store ins name and send it*/
+        ins = find_ins(line);
         if(ins != NULL)
           {
             ins_valid =ins_check(line , ins );
@@ -119,8 +123,8 @@ int first_pass(const char *am_file)
                 continue;
               }
               
-            extract_insdata(curr_ope,line,ins);
-            kode = kidud_instruction(ins,curr_ope);
+            extract_insdata(&curr_ope,line,ins);
+            kode = kidud_instruction(ins,&curr_ope);
             k_check = store_kode(&code_image , &code_size , kode);
             
             if(k_check ==0)
@@ -180,7 +184,7 @@ int first_pass(const char *am_file)
     /* ----- do we test other line kind??----------*/
     
 
-}
+
 
 
 int empty_line(const char *line)

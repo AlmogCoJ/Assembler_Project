@@ -5,7 +5,7 @@
 #include "symbol_table.h"
 
 #define MAX_SOURCE_CHARS 80
-#define MAX_LINE 83
+#define MAX_LINE 82
 
 /* The possible kinds of source lines. */
 typedef enum

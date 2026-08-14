@@ -236,3 +236,26 @@ void skip_line_rest(FILE *input, const char *line)
       ch = fgetc(input);
     }
 }
+
+/* Copies the instruction name and returns the part after it. */
+const char *instruction_operands(const char *line, char *name)
+{
+  int pos;
+  int length;
+
+  pos = skip_white(line);
+  length = 0;
+
+  while (is_white(line[pos]) == 0 && is_line_end(line[pos]) == 0)
+    {
+      if (length < MAX_LABEL_LENGTH)
+        {
+          name[length] = line[pos];
+          length++;
+        }
+      pos++;
+    }
+
+  name[length] = '\0';
+  return line + pos;
+}

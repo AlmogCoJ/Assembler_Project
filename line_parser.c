@@ -213,7 +213,7 @@ static int line_was_cut(const char *line)
       pos++;
     }
 
-  if (pos == FIRST_PASS_MAX_LINE - 1)
+  if (pos == MAX_LINE - 1)
     {
       return 1;
     }

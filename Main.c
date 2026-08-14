@@ -30,7 +30,7 @@ int main(int argc, char *argv[])
         first_pass_check = first_pass(curr_file,&result);
         if(first_pass_check ==0)
           {
-            free(curr_file)
+            free(curr_file);
             continue;
           }
         

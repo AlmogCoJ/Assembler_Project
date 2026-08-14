@@ -8,7 +8,7 @@
 #include "line_parser.h"/*ido*/
 #include "symbol_table.h"/*ido*/
 #include "data_image.h"/*ido*/
-#define MAX_LINE 82
+
 int comment_line (const char *line);
 int empty_line(const char *line);
 

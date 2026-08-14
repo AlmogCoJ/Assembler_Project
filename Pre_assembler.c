@@ -21,6 +21,7 @@ char *o_fname(const char *fname);
 void free_mcros(Macro *mcros, int count);
 int check_mcname(const char *name);
 int fmcro_call (const Macro *mcros , int mcros_count , const char *line);
+int mcro_already_exists(const Macro *mcros, int current_index, const char *name);
 
 /* MAIN FUNCION*/
 char *pre_assembler(const char *input_filename)
@@ -158,15 +159,32 @@ char *pre_assembler(const char *input_filename)
               mcros[mcros_count].text = NULL;
               mcros[mcros_count].text_size = 0;
               store_mcro(&mcros[mcros_count], line, mc_index);
-              fmcro=1;
-              copy_mcro =1;
+              
+              if(mcros[mcros_count].name[0] == '\0')
+                {
+                  printf("mcro has no name line %d \n", line_num);
+                  file_error =1;
+                  fmcro =0;
+                  mcros_count--;
+                  continue;
+                }
               if(check_mcname(mcros[mcros_count].name)==1)
                 {
                   printf("Bad macro name found line %d \n",line_num);
                   file_error=1;
                   fmcro=0;
+                  mcros_count--;
                   continue;
                 }
+                if(mcro_already_exists(mcros, mcros_count, mcros[mcros_count].name) == 1)
+                  {
+                    printf("mcro %s is already defined in line %d\n",mcros[mcros_count].name, line_num);
+                    file_error = 1;
+                    mcros_count--;
+                    continue;
+                  }
+              fmcro=1;
+              copy_mcro =1;
             }
         }
         free_mcros(mcros, mcros_count+1);
@@ -205,7 +223,7 @@ int find_mcro(const char *line)
       {
         return -1;
       }
-    if(pos[4]==' ' || pos[4]=='\t')
+    if(pos[4]==' ' || pos[4]=='\t' ||pos[4]=='\n' || pos[4]=='\0')
       {
         return (int)(pos - line) + 4;
       }
@@ -401,3 +419,18 @@ int fmcro_call (const Macro *mcros , int mcros_count , const char *line)
   return -1;
 }
 
+/* checks if theres mcro with the same name*/
+int mcro_already_exists(const Macro *mcros, int current_index, const char *name)
+{
+  int index;
+
+  for(index = 0; index < current_index; index++)
+    {
+      if(strcmp(mcros[index].name, name) == 0)
+        {
+          return 1;
+        }
+    }
+
+  return 0;
+}

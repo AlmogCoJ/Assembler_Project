@@ -32,6 +32,7 @@ void get_REG_IMM_REG(const char *line , Operand *curr_ope );
 void get_REG_REG_LABEL(const char *line , Operand *curr_ope);
 void get_LABEL_OR_REG(const char *line , Operand *curr_ope);
 void get_LABEL(const char *line , Operand *curr_ope);
+void clear_ope(Operand *curr_ope);
 
 
 /*send the index after the instruction name - extracting the data to struct base on operand_pattern*/
@@ -308,4 +309,14 @@ void get_LABEL(const char *line , Operand *curr_ope)
       }
       
     copy_label(line,&pos,curr_ope->label);
+  }
+  /*clears operand struct for next line*/
+void clear_ope(Operand *curr_ope)
+  {
+    curr_ope->reg1 =0;
+    curr_ope->reg1=0;
+    curr_ope->reg1=0;
+    curr_ope->imm1=0;
+    curr_ope->label[0] = '\0';
+    curr_ope->is_reg=0;
   }

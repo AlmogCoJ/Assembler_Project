@@ -2,7 +2,7 @@
 #define INSTR_F_F_H
 
 #include "instructions_f.h"
-#include "symbols_table.h"
+#include "symbol_table.h"
 
 typedef struct
 {
@@ -14,7 +14,7 @@ typedef struct
     int is_reg;
 } Operand;
 
-
-void extract_insdata(Operand *curr_ope , const char *line ,const Instruction *ins )
+void clear_ope(Operand *curr_ope);
+void extract_insdata(Operand *curr_ope , const char *line ,const Instruction *ins );
 
 #endif

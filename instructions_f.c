@@ -1,6 +1,6 @@
 /*holding insctructions table , checking valid instruction names , checking valid data structure*/ 
 #include <string.h>
-#include "symbols_table.h"
+#include "symbol_table.h"
 #include "instructions_f.h"
 
 #define R 1
@@ -74,6 +74,8 @@ int check_LABEL(const char *line);
 int check_NONE(const char *line);
 
 int ins_check(const char *line ,const Instruction *ins);
+
+int store_ins_name(const char *line , char *name);
 
 int check_reg(const char *line , int *pos);
 long check_imm(const char *line , int *pos);
@@ -574,4 +576,28 @@ int check_NONE(const char *line)
         return 1;
       }
     return 0;
+  }
+  
+  
+int store_ins_name(const char *line , char *name)
+  {
+    int l_pos;
+    int n_pos;
+    
+    l_pos =0;
+    n_pos=;
+    while(line[l_pos] == ' ' || line[l_pos] == '\t')
+      {
+        l_pos++;
+      {
+      
+    while(line[l_pos] != ' ' && line[l_pos] != '\t' && line[l_pos] != '\n' && line[l_pos] != '\0')
+      {
+        name[n_pos] = line[l_pos]
+        n_pos++;
+        l_pos++;
+      }
+    name[n_pos]='\0';
+    
+    return l_pos;
   }

@@ -3,9 +3,11 @@
    A linked list is used because the number of labels is not known in advance. */
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "symbol_table.h"
+#include "line_parser.h"
 
 /* Looks for a symbol by its name. */
 Symbol *find_symbol(Symbol *head, const char *name)
@@ -189,5 +191,81 @@ int valid_label_name(const char *name, const char **message)
     }
 
   *message = NULL;
+  return 1;
+}
+
+/* Checks a label and adds it to the symbol table. */
+int add_label(Symbol **table, const char *label, int value,
+              Symbol_kind symbol_kind, int line_number, int *error)
+{
+  const char *message;
+
+  if (valid_label_name(label, &message) == 0)
+    {
+      printf("line %d: %s: %s\n", line_number, label, message);
+      *error = 1;
+      return 1;
+    }
+
+  if (find_symbol(*table, label) != NULL)
+    {
+      printf("line %d: %s: the label is already defined\n",
+             line_number, label);
+      *error = 1;
+      return 1;
+    }
+
+  if (add_symbol(table, label, value, symbol_kind) == 0)
+    {
+      printf("line %d: failed to allocate the symbol table\n",
+             line_number);
+      return 0;
+    }
+
+  return 1;
+}
+
+/* Checks an .extern directive and adds its symbol to the table. */
+int handle_extern(Symbol **table, const char *line, int operands_at,
+                  int line_number, int *error)
+{
+  char operand[MAX_LABEL_LENGTH + 2];
+  const char *message;
+  Symbol *symbol;
+
+  if (single_operand(line, operands_at, operand) == 0)
+    {
+      printf("line %d: .extern expects one label name\n", line_number);
+      *error = 1;
+      return 1;
+    }
+
+  if (valid_label_name(operand, &message) == 0)
+    {
+      printf("line %d: %s: %s\n", line_number, operand, message);
+      *error = 1;
+      return 1;
+    }
+
+  symbol = find_symbol(*table, operand);
+  if (symbol != NULL && symbol->kind != SYMBOL_EXTERNAL)
+    {
+      printf("line %d: %s: the symbol is already defined in this file\n",
+             line_number, operand);
+      *error = 1;
+      return 1;
+    }
+
+  /* Repeating the same .extern directive is allowed. */
+  if (symbol == NULL)
+    {
+      if (add_symbol(table, operand, 0, SYMBOL_EXTERNAL) == 0)
+        {
+          printf("line %d: failed to allocate the symbol table\n",
+                 line_number);
+          return 0;
+        }
+    }
+
   return 1;
 }

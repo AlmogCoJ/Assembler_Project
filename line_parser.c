@@ -181,7 +181,7 @@ int single_operand(const char *line, int pos, char *word)
 
 
 /* Checks if a source line has more than 80 characters. */
-static int line_too_long(const char *line)
+int line_too_long(const char *line)
 {
   int length;
 
@@ -221,7 +221,7 @@ static int line_was_cut(const char *line)
 }
 
 /* Throws away the part of a long line that did not fit in the buffer. */
-static void skip_line_rest(FILE *input, const char *line)
+void skip_line_rest(FILE *input, const char *line)
 {
   int ch;
 

@@ -7,29 +7,39 @@
 #include "line_parser.h"
 #include "data_image.h"
 
+/* Special characters that are used in data lines. */
 #define COMMA_CHAR ','
 #define QUOTE_CHAR '"'
+
+/* Number of bytes used by each data type. */
 #define DB_SIZE 1
 #define DH_SIZE 2
 #define DW_SIZE 4
 #define BITS_IN_BYTE 8
 
-/* Legal range for each data directive. */
+/* Smallest and largest number for each data type.
+L makes the numbers long, like the number variable below. */
 #define DB_MIN_VALUE (-128L)
 #define DB_MAX_VALUE 127L
 #define DH_MIN_VALUE (-32768L)
 #define DH_MAX_VALUE 32767L
 #define DW_MIN_VALUE (-2147483647L - 1L)
 #define DW_MAX_VALUE 2147483647L
+
+/* 255 is 11111111 in binary, so this keeps only one byte.
+ UL makes it unsigned long, like the bits variable below. */
 #define ONE_BYTE_MASK 255UL
 
-/* Start a new empty data image. */
+/* Makes the data image empty before reading a new file. */
 void clear_data_image(Data_image *image)
 {
   image->count = 0;
 }
 
-/* Read one integer and move pos to the character after it. */
+/* Reads one whole number from the line.
+pos is a pointer because the caller needs its new place after the number.
+value is a pointer because the function puts the number there.
+The function returns 1 if it found a number, or 0 if it didnt. */
 static int read_number(const char *line, int *pos, long *value)
 {
   int digits;
@@ -53,6 +63,8 @@ static int read_number(const char *line, int *pos, long *value)
 
   while (isdigit((unsigned char)line[*pos]) != 0)
     {
+        /* Check before multiplying, so the value does not become too large. */
+       
       /* Check before multiplying, so number does not overflow. */
       if (number > (LONG_MAX - (line[*pos] - '0')) / 10)
         {

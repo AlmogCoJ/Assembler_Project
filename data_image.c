@@ -201,6 +201,12 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
   length = 0;
   while (line[pos] != QUOTE_CHAR && is_line_end(line[pos]) == 0)
     {
+       if (isprint((unsigned char)line[pos]) == 0)
+      {
+        *message = "the string may contain printable characters only";
+        return 0;
+
+       
       if (store_value(image, (long)line[pos], DB_SIZE) == 0)
         {
           *message = "the data image is full";

@@ -205,6 +205,7 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
       {
         *message = "the string may contain printable characters only";
         return 0;
+      }
 
        
       if (store_value(image, (long)line[pos], DB_SIZE) == 0)

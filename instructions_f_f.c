@@ -314,8 +314,8 @@ void get_LABEL(const char *line , Operand *curr_ope)
 void clear_ope(Operand *curr_ope)
   {
     curr_ope->reg1 =0;
-    curr_ope->reg1=0;
-    curr_ope->reg1=0;
+    curr_ope->reg2=0;
+    curr_ope->reg3=0;
     curr_ope->imm1=0;
     curr_ope->label[0] = '\0';
     curr_ope->is_reg=0;

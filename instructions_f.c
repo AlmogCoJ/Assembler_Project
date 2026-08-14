@@ -207,19 +207,32 @@ long check_imm(const char *line , int *pos)
 /*used ido's function from "symbols.h" */
 int check_label(const char *line, int *pos ) /* we also promote pos because ido only check valid*/
   {
+  
+   char name[MAX_LABEL_LENGTH+2];
+   const char *message;
+   int name_pos;
    int label;
    
-   label = valid_label_name(line+ *pos);
+   name_pos=0;
    
-   if(label!=1)
+   while(line[*pos] != ' ' && line[*pos] != '\t' && line[*pos] != '\n' && line[*pos] != '\0')
+    {
+      if(name_pos < MAX_LABEL_LENGTH+1)
+        {
+          name[name_pos] = line[*pos];
+          name_pos++;
+        }
+      (*pos)++;
+    }
+    
+  name[name_pos]='\0';
+  
+  label = valid_label_name(name, &message);
+   
+   if(label==0)
     {
       return 0;
     }
-
-    while(line[*pos]!=' ' && line[*pos] !='\t')
-      {
-        (*pos)++;
-      }
    return 1;
   }
   
@@ -585,15 +598,15 @@ int store_ins_name(const char *line , char *name)
     int n_pos;
     
     l_pos =0;
-    n_pos=;
+    n_pos=0;
     while(line[l_pos] == ' ' || line[l_pos] == '\t')
       {
         l_pos++;
-      {
+      }
       
     while(line[l_pos] != ' ' && line[l_pos] != '\t' && line[l_pos] != '\n' && line[l_pos] != '\0')
       {
-        name[n_pos] = line[l_pos]
+        name[n_pos] = line[l_pos];
         n_pos++;
         l_pos++;
       }

@@ -1,0 +1,19 @@
+#ifndef FIRST_PASS_H
+#define FIRST_PASS_H
+
+#include "symbol_table.h"
+#include "data_image.h"
+
+typedef struct 
+{
+  Symbol *table;
+  Data_image data_image;
+  unsigned char *code_image;
+  int code_size;
+  int ICF;
+  int DCF;
+}First_pass_result;
+
+int first_pass(const char *am_file, First_pass_result *result);
+
+#endif

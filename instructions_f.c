@@ -173,9 +173,12 @@ long check_imm(const char *line , int *pos)
     val =0;
     s=1;
     curr =0;
-    if(line[*pos]=='-')
+    if(line[*pos]=='-'|| line[*pos] == '+')
       {
-        s=-1;
+        if(line[*pos]=='-')
+          {
+             s=-1;
+          }
         (*pos)++;
       }
     if(line[*pos] < '0' || line[*pos] > '9')

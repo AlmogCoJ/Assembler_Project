@@ -365,7 +365,7 @@ int check_mcname(const char *name)
       {
         "add","sub","and","or","nor","move","mvhi","mvlo","addi","subi","andi","ori","nori","bne","beq","blt",
         "bgt","lb","sb","lw","sw","lh","sh","jmp","la","call","hlt",".db",".dw",".dh",".asciz",".entry",".extern",
-        "mcro","mcroend",NULL
+        "mcro","mcroend","db","dw","dh","asciz","entry","extern",NULL
       };
       
       for (index = 0; forbidden_names[index] != NULL; index++) 

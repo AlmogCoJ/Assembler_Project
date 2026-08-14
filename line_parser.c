@@ -178,3 +178,61 @@ int single_operand(const char *line, int pos, char *word)
 
   return 1;
 }
+
+
+/* Checks if a source line has more than 80 characters. */
+static int line_too_long(const char *line)
+{
+  int length;
+
+  length = 0;
+  while (is_line_end(line[length]) == 0)
+    {
+      length++;
+    }
+
+  if (length > MAX_SOURCE_CHARS)
+    {
+      return 1;
+    }
+  return 0;
+}
+
+/* Checks if fgets stopped before reading the whole line. */
+static int line_was_cut(const char *line)
+{
+  int pos;
+
+  pos = 0;
+  while (line[pos] != '\0')
+    {
+      if (line[pos] == '\n')
+        {
+          return 0;
+        }
+      pos++;
+    }
+
+  if (pos == FIRST_PASS_MAX_LINE - 1)
+    {
+      return 1;
+    }
+  return 0;
+}
+
+/* Throws away the part of a long line that did not fit in the buffer. */
+static void skip_line_rest(FILE *input, const char *line)
+{
+  int ch;
+
+  if (line_was_cut(line) == 0)
+    {
+      return;
+    }
+
+  ch = fgetc(input);
+  while (ch != '\n' && ch != EOF)
+    {
+      ch = fgetc(input);
+    }
+}

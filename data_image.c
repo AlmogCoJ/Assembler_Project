@@ -92,8 +92,8 @@ static int read_number(const char *line, int *pos, long *value)
 
   if (too_large == 1)
     {
-      /* This value is outside all the legal ranges. */
-      *value = LONG_MAX;
+/* LONG_MAX will be rejected later because it is too large. */
+       *value = LONG_MAX;
       return 1;
     }
 
@@ -106,7 +106,10 @@ static int read_number(const char *line, int *pos, long *value)
   return 1;
 }
 
-/* Check if a number fits in the size used by the directive. */
+/* Checks if value can fit in 1, 2 or 4 bytes.
+   value is long because .dw can hold large numbers.
+   value_size is int because it only holds 1, 2 or 4. */
+
 static int value_fits(long value, int value_size)
 {
   if (value_size == DB_SIZE)
@@ -242,7 +245,8 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
       *message = "there is text after the string";
       return 0;
     }
-
+   
+   /* .asciz always adds one zero byte after the string. */
   if (store_value(image, 0L, DB_SIZE) == 0)
     {
       *message = "the data image is full";
@@ -252,9 +256,12 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
   return length + 1;
 }
 
-/* Check and store one data directive. */
-int store_data(Directive dir, const char *line, int pos,
-               Data_image *image, const char **message)
+/* Checks and saves one data directive.
+   dir says which directive was found.
+   line and pos show where its data starts.
+   message gets an error message if the data is not valid. */
+
+int store_data(Directive dir, const char *line, int pos,Data_image *image, const char **message)
 {
   int count_before;
   int stored;

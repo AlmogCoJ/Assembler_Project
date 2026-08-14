@@ -1,7 +1,11 @@
 #ifndef LINE_PARSER_H
 #define LINE_PARSER_H
 
+#include <stdio.h>
 #include "symbol_table.h"
+
+#define MAX_SOURCE_CHARS 80
+#define MAX_LINE 83
 
 /* The possible kinds of source lines. */
 typedef enum
@@ -49,5 +53,11 @@ int directive_kind(const char *line, int *operands_at, Directive *dir);
    word must have room for MAX_LABEL_LENGTH + 2 characters.
    Returns 1 if it is valid, otherwise 0. */
 int single_operand(const char *line, int pos, char *word);
+
+int line_too_long(const char *line);
+
+void skip_line_rest(FILE *input, const char *line);
+
+const char *instruction_operands(const char *line, char *name);
 
 #endif

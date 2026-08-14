@@ -46,4 +46,10 @@ int mark_entry(Symbol *head, const char *name);
 /* Adds ICF to the address of every data symbol. */
 void update_data_symbols(Symbol *head, int ICF);
 
+int add_label(Symbol **table, const char *label, int value,
+              Symbol_kind symbol_kind, int line_number, int *error);
+
+int handle_extern(Symbol **table, const char *line, int operands_at,
+                  int line_number, int *error);
+
 #endif

@@ -15,5 +15,7 @@ typedef struct
 }First_pass_result;
 
 int first_pass(const char *am_file, First_pass_result *result);
+int comment_line (const char *line);
+int empty_line(const char *line);
 
 #endif

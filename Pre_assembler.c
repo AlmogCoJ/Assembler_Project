@@ -90,8 +90,9 @@ char *pre_assembler(const char *input_filename)
               
           copy_mcro =find_mcroend(line);
           mc_index = find_mcro(line);
-              
-          if(fmcro==0&&mc_index==-1)/* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
+          
+          /* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
+          if(fmcro==0&&mc_index==-1)
             {
               int mcro_num;
               mcro_num = fmcro_call(mcros,mcros_count+1,line);
@@ -117,8 +118,8 @@ char *pre_assembler(const char *input_filename)
               continue;
               }
                 
-                
-          if(fmcro==1)/*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/
+          /*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/      
+          if(fmcro==1)
             {
               if(copy_mcro ==-1)
                 {
@@ -140,8 +141,9 @@ char *pre_assembler(const char *input_filename)
                   fmcro=0;
                 }
             }
-                
-          else if(mc_index>-1)/* we are not inside a mcro copy loop and we found a new mcro se we copy the name while checking it*/
+            
+           /* we are not inside a mcro copy loop and we found a new mcro se we copy the name while checking it*/ 
+          else if(mc_index>-1) 
             {
               mcros_count++;
               temp = realloc(mcros,(mcros_count +1) * sizeof(Macro));

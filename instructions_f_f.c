@@ -310,6 +310,8 @@ void get_LABEL(const char *line , Operand *curr_ope)
       
     copy_label(line,&pos,curr_ope->label);
   }
+  
+  
   /*clears operand struct for next line*/
 void clear_ope(Operand *curr_ope)
   {

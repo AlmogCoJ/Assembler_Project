@@ -21,6 +21,8 @@ static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope);
 static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope);
 static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope);
 
+void update_i_label(unsigned char *code_image , int code_i, long distance);
+void update_j_label(unsigned char *code_image, int code_i, unsigned long address);
 
 
 int store_kode(unsigned char **code_image , int *code_size , unsigned long kode)
@@ -229,4 +231,38 @@ static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope)
       k = k|shift_val;
       
       return k;
+  }
+  
+  
+  
+  
+  /*                              for second pass                  */
+  
+  /*fully encoding the missing field  - I instruction */
+void update_i_label(unsigned char *code_image , int code_i, long distance)
+    {
+      unsigned long k ;
+      
+      k = (unsigned long)distance;
+      k = k & IMM_MASK;
+      
+      code_image[code_i] = (unsigned char)( k & B_MASK);
+      code_image[code_i + 1 ] = (unsigned char)(( k >> 8) & B_MASK);
+      
+    }
+ 
+ /*fully encoding the missing field - J instruction */
+void update_j_label(unsigned char *code_image, int code_i, unsigned long address)
+  {
+    unsigned long k;
+
+    k = address & ADDRESS_MASK;
+
+    code_image[code_i] = (unsigned char)(k & B_MASK);
+    code_image[code_i + 1] = (unsigned char)((k >> 8) & B_MASK);
+    code_image[code_i + 2] = (unsigned char)((k >> 16) & B_MASK);
+
+    code_image[code_i+ 3] = (unsigned char)(code_image[code_i+ 3]  | (k >> 24));
+        
+        
   }

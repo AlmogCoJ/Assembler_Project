@@ -1,9 +1,12 @@
-
+#include <stdio.h>
+#include "symbol_table.h"
+#include "line_parser.h"
+#include "Second_pass_ido_helpers.h"
 
 
 
 /* Handles one .entry line. */
-static void handle_entry(Symbol *table, const char *line, int operands_at,
+void handle_entry(Symbol *table, const char *line, int operands_at,
                          int line_number, int *error)
 {
   char name[MAX_LABEL_LENGTH + 2]; /* The name after .entry. */

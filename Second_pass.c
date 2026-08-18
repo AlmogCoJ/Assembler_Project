@@ -9,6 +9,7 @@
 #include "kidud.h"
 #include "line_parser.h" 
 #include "Second_pass_ido_helpers.h"
+#include "OUTPUTS.h"
 
 #define IC_START 100
 
@@ -34,6 +35,8 @@ int second_pass(const char *am_file, First_pass_result *result)
     Line_kind kind;
     Directive dir;
     int operands_at;
+    int ext;
+    int ent;
     
     
     line_number=0;
@@ -43,6 +46,8 @@ int second_pass(const char *am_file, First_pass_result *result)
     curr_address = IC_START;
     external_count =0;
     external = NULL;
+    ent = 0;
+    ext = 0;
     
     input = fopen(am_file,"r");
     if(input== NULL)
@@ -86,6 +91,7 @@ int second_pass(const char *am_file, First_pass_result *result)
             /* Step 6: mark the symbol named by .entry. */
             if (dir == DIR_ENTRY)
               {
+                ent =1;
                 handle_entry(result->table, statement, operands_at,line_number, &error);              
               }
              /* Other directives were handled in the first pass. */
@@ -154,6 +160,7 @@ int second_pass(const char *am_file, First_pass_result *result)
                         error =1;
                         break;
                       }
+                    ext =1;
                   }
                 else
                   {
@@ -163,10 +170,41 @@ int second_pass(const char *am_file, First_pass_result *result)
           }     
             code_i = code_i + KODE_SIZE;       
       }
+      fclose(input);
+      
       if(error==1)
         {
           free(external);
           return 0;
         }
       
+      if(w_ob_file(am_file, result) == 0 )
+        {
+          fprintf(stderr, "Failed to create ob file\n");
+          free(external);
+          return 0;
+        }
+      
+      if(ent ==1)
+        {
+          if(w_ent_file(am_file , result->table)==0)
+            {
+              fprintf(stderr,"Failed to create ent file\n");
+              free(external);
+              return 0;
+            }
+        }
+             
+      if(ext ==1)
+        {
+          if(w_ext_file(am_file , external , external_count)==0)
+            {
+              fprintf(stderr,"Failed to create ext file\n");
+              free(external);
+              return 0;
+            }
+        }
+      
+      free(external);
+      return 1;
   }

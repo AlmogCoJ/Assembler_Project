@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "Pre_assembler.h"
 #include "First_pass.h"
+#include "Second_pass.h"
 
 
 
@@ -12,6 +13,8 @@ int main(int argc, char *argv[])
   char *curr_file;
   First_pass_result result;
   int first_pass_check;
+  int second_pass_check;
+
   
   if(argc<2)
     {
@@ -27,16 +30,25 @@ int main(int argc, char *argv[])
           {
             continue;
           }
+          
         first_pass_check = first_pass(curr_file,&result);
+        
         if(first_pass_check ==0)
           {
             free(curr_file);
             continue;
           }
+          
+        second_pass_check = second_pass(curr_file, &result);
         
-        /*future -
-        int second_pass(const char *am_file , First_pass_result *result)
-        */
+        if(second_pass_check ==0)
+          {
+            free(curr_file);
+            continue;
+          }
+        free_symbols(result.table);
+        free(result.code_image);
+        free(curr_file);
       }
-      return 1;
+    return 1;
 }

@@ -1,5 +1,5 @@
-#ifndef SECOND_PASS_IDO_HELPERS_H
-#define SECOND_PASS_IDO_HELPERS_H
+#ifndef SECOND_PASS_IDO_HELPER_H
+#define SECOND_PASS_IDO_HELPER_H
 
 #include "symbol_table.h"
 

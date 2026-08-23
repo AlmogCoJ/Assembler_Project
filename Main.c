@@ -49,9 +49,7 @@ int main(int argc, char *argv[])
             free(curr_file);
             continue;
           }
-          
-        
-          
+             
         second_pass_check = second_pass(curr_file, &result);
         
         if(second_pass_check ==0)
@@ -63,5 +61,5 @@ int main(int argc, char *argv[])
         free(result.code_image);
         free(curr_file);
       }
-    return 1;
+    return 0;
 }

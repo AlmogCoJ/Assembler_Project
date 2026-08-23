@@ -91,7 +91,7 @@ int first_pass(const char *am_file, First_pass_result *result,const Macro *mcros
       /* cheking if the white chat right after the : of a label */
       if(has_label == 1 && is_white(line[rest]) == 0 && is_line_end(line[rest])==0)
         {
-          printf("FIRST PASS--> line %d : a white char must follow : " , line_number);
+          printf("FIRST PASS--> line %d : a white char must follow : \n" , line_number);
           error=1;
           continue;
         }
@@ -155,7 +155,7 @@ int first_pass(const char *am_file, First_pass_result *result,const Macro *mcros
               {
                 if(mcro_already_exists(mcros,mcros_count,label)==1)
                   {
-                    printf("FIRST PASS--> Line %d: label is a mcro name",line_number, );
+                    printf("FIRST PASS--> Line %d: label is a mcro name\n",line_number);
                     error=1;
                     continue;
                   }
@@ -177,7 +177,7 @@ int first_pass(const char *am_file, First_pass_result *result,const Macro *mcros
                 { 
                   if(mcro_already_exists(mcros,mcros_count,label)==1)
                   {
-                    printf("FIRST PASS--> Line %d: label is a mcro name",line_number, );
+                    printf("FIRST PASS--> Line %d: label is a mcro name\n",line_number );
                     error=1;
                     continue;
                   }

@@ -3,6 +3,7 @@
 
 #include "symbol_table.h"
 #include "data_image.h"
+#include "Pre_assembler.h"
 
 typedef struct 
 {

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "Pre_assembler.h"
 #include "First_pass.h"
 #include "instructions_f.h"/*Almog*/
 #include "instructions_f_f.h"/*Almog*/
@@ -12,7 +13,7 @@
 int comment_line (const char *line);
 int empty_line(const char *line);
 
-int first_pass(const char *am_file, First_pass_result *result)
+int first_pass(const char *am_file, First_pass_result *result,const Macro *mcros, int mcros_count)
 {
   FILE *input;
   char line [MAX_LINE];
@@ -61,7 +62,7 @@ int first_pass(const char *am_file, First_pass_result *result)
   input = fopen(am_file,"r");
   if(input == NULL)
     {
-      fprintf(stderr,"Failed to open AM file \n");
+      printf("FIRST PASS--> Failed to open AM file \n");
       return 0;
     }
     
@@ -87,6 +88,13 @@ int first_pass(const char *am_file, First_pass_result *result)
         {
           has_label =0;/* theres no label in this line and rest = 0*/
         }
+      /* cheking if the white chat right after the : of a label */
+      if(has_label == 1 && is_white(line[rest]) == 0 && is_line_end(line[rest])==0)
+        {
+          printf("FIRST PASS--> line %d : a white char must follow : " , line_number);
+          error=1;
+          continue;
+        }
       /*if "rest" = 0 statement points to the start of the line - if "rest" has the index "statement" points the after the :*/
       statement = line + rest;
       /*calssifying the line type after the label or just line type if theres no label*/
@@ -103,10 +111,17 @@ int first_pass(const char *am_file, First_pass_result *result)
           if the directive is uknown it returns 0 */
           if (directive_kind(statement, &operands_at, &dir) == 0)
             {
-              printf("Line %d: unknown directive\n", line_number);
+              printf("FIRST PASS--> Line %d: unknown directive\n", line_number);
               error = 1;
               continue;
             }
+            /* checkig if extern and entry are valid */
+              if((dir == DIR_ENTRY ||  dir == DIR_EXTERN) && has_label ==1 && valid_label_name(label,&message)==0)
+                {
+                  printf("FIRST PASS--> Line %d : %s : %s \n" , line_number , label, message);
+                  error =1 ;
+                }
+              
               /*handeling extern directive*/
               if (dir == DIR_EXTERN)
               {
@@ -131,17 +146,23 @@ int first_pass(const char *am_file, First_pass_result *result)
               
               if (message != NULL)
               {
-                  printf("Line %d: %s\n", line_number, message);
+                  printf("FIRST PASS--> Line %d: %s\n", line_number, message);
                   error = 1;
                   continue;
               }
               
               if (has_label == 1)
               {
-                  if (add_label(&table, label, DC, SYMBOL_DATA, line_number, &error) == 0)
+                if(mcro_already_exists(mcros,mcros_count,label)==1)
                   {
-                      error = 1;
-                      break;
+                    printf("FIRST PASS--> Line %d: label is a mcro name",line_number, );
+                    error=1;
+                    continue;
+                  }
+                if (add_label(&table, label, DC, SYMBOL_DATA, line_number, &error) == 0)
+                  {
+                    error = 1;
+                    break;
                   }
               }
 
@@ -154,6 +175,12 @@ int first_pass(const char *am_file, First_pass_result *result)
             {
               if(has_label ==1 )
                 { 
+                  if(mcro_already_exists(mcros,mcros_count,label)==1)
+                  {
+                    printf("FIRST PASS--> Line %d: label is a mcro name",line_number, );
+                    error=1;
+                    continue;
+                  }
                   /* storing the label in the symbol table with the name , IC value , and kind
                   if theres a invalid label name - error =1 but we keep going , if thers memory erorr it 
                   returns 0 and the error =1 and break */
@@ -169,7 +196,7 @@ int first_pass(const char *am_file, First_pass_result *result)
               
               if(ins == NULL)/*instruction name did not match any instrctions */
                 {
-                  printf("Line %d : found unknown instruction\n",line_number); 
+                  printf("FIRST PASS--> Line %d : found unknown instruction\n",line_number); 
                   error =1;
                   continue;
                 }
@@ -177,7 +204,7 @@ int first_pass(const char *am_file, First_pass_result *result)
               ins_valid =ins_check(operands , ins );
               if(ins_valid==0)
                 {
-                  printf("Invalid data structure for instruction line %d \n" ,line_number);
+                  printf("FIRST PASS--> Invalid data structure for instruction line %d \n" ,line_number);
                   error =1;
                   continue;
                 }
@@ -192,7 +219,7 @@ int first_pass(const char *am_file, First_pass_result *result)
                       
               if(k_check ==0)
                 {
-                  fprintf(stderr,"Failed to get memory for code image array \n");
+                  printf("FIRST PASS--> Failed to get memory for code image array \n");
                   error=1;
                   break;
                 }
@@ -201,7 +228,7 @@ int first_pass(const char *am_file, First_pass_result *result)
                 
             else if ( has_label == 1)
               {
-                printf("No statement afetr label in line %d \n", line_number);
+                printf("FIRST PASS--> No statement afetr label in line %d \n", line_number);
                 error=1;
                 continue;
               }

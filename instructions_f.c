@@ -149,6 +149,12 @@ int check_reg(const char *line , int *pos)
       {
         return -1;
       }
+      
+    if(line[*pos] == '0' && line[*pos+1] >= '0' && line[*pos+1] <= '9')
+      {
+        return -1;
+      }
+      
     val = line[*pos]-'0';
     (*pos)++;
     if(line[*pos]>='0'&&line[*pos]<='9')

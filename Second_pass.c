@@ -52,7 +52,7 @@ int second_pass(const char *am_file, First_pass_result *result)
     input = fopen(am_file,"r");
     if(input== NULL)
       {
-        fprintf(stderr,"Failed to open AM file in second pass\n");
+        printf("SECOND PASS--> Failed to open AM file in second pass\n");
         return 0;
       }
       
@@ -83,7 +83,7 @@ int second_pass(const char *am_file, First_pass_result *result)
             /* Find the directive and its operand position. */
             if (directive_kind(statement, &operands_at, &dir) == 0)
               {
-                printf("Line %d: unknown directive\n", line_number);
+                printf("SECOND PASS-->  Line %d: unknown directive\n", line_number);
                 error = 1;
                   continue;
               }
@@ -119,7 +119,7 @@ int second_pass(const char *am_file, First_pass_result *result)
             /*checking if theres a match for the label in the symbol table*/
             if(curr_sym == NULL)
               {
-                printf("Undefined label \n");
+                printf("SECOND PASS-->  Undefined label line: %d \n",line_number);
                 error =1;
                 code_i = code_i + KODE_SIZE;
                 continue;
@@ -130,7 +130,7 @@ int second_pass(const char *am_file, First_pass_result *result)
                   /*checking if its a valid label */
                  if(curr_sym->kind == SYMBOL_EXTERNAL)
                     {
-                      printf("Cannot use external label \n");
+                      printf("SECOND PASS-->  Cannot use external label line :%d \n", line_number);
                       error =1;
                       code_i = code_i + KODE_SIZE;
                       continue;
@@ -140,7 +140,7 @@ int second_pass(const char *am_file, First_pass_result *result)
                 
                 if( k_distance < IMM_MIN || k_distance > IMM_MAX)
                   {
-                    printf(" Distance is out of range \n");
+                    printf("SECOND PASS-->  Distance is out of range \n");
                     code_i = code_i + KODE_SIZE;
                     error =1;
                     continue;
@@ -156,7 +156,7 @@ int second_pass(const char *am_file, First_pass_result *result)
                     /*save curr_sym->name and curr_address in the external-use table */    
                     if(add_external(&external,&external_count , curr_sym->name,curr_address)==0)
                       {
-                        fprintf(stderr,"Failed to get memory for external use table \n");
+                        printf("SECOND PASS--> Failed to get memory for external use table \n");
                         error =1;
                         break;
                       }
@@ -180,7 +180,7 @@ int second_pass(const char *am_file, First_pass_result *result)
       
       if(w_ob_file(am_file, result) == 0 )
         {
-          fprintf(stderr, "Failed to create ob file\n");
+          printf("SECOND PASS-->  Failed to create ob file\n");
           free(external);
           return 0;
         }
@@ -189,7 +189,7 @@ int second_pass(const char *am_file, First_pass_result *result)
         {
           if(w_ent_file(am_file , result->table)==0)
             {
-              fprintf(stderr,"Failed to create ent file\n");
+              printf("SECOND PASS-->  Failed to create ent file\n");
               free(external);
               return 0;
             }
@@ -199,7 +199,7 @@ int second_pass(const char *am_file, First_pass_result *result)
         {
           if(w_ext_file(am_file , external , external_count)==0)
             {
-              fprintf(stderr,"Failed to create ext file\n");
+              printf("SECOND PASS-->  Failed to create ext file\n");
               free(external);
               return 0;
             }

@@ -140,7 +140,7 @@ int second_pass(const char *am_file, First_pass_result *result)
                 
                 if( k_distance < IMM_MIN || k_distance > IMM_MAX)
                   {
-                    printf("SECOND PASS-->  Distance is out of range line: \n",line_number);
+                    printf("SECOND PASS-->  Distance is out of range line:%d \n",line_number);
                     code_i = code_i + KODE_SIZE;
                     error =1;
                     continue;

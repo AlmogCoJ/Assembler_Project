@@ -64,7 +64,6 @@ char *pre_assembler(const char *input_filename , Macro **mcros_out, int *mcros_c
       output_fname=o_fname(input_filename);
       if(output_fname == NULL)
         {
-          printf("PRE ASSEMBLER--> Failed to get memory for output filename\n");
           fclose(input);
           return NULL;
         }
@@ -339,6 +338,7 @@ char *o_fname(const char *fname)
   
   if(len< 3 || fname[len-3] != '.' || fname[len-2] != 'a' || fname[len-1] != 's' )
     {
+      printf("PRE ASSEMBLER--> FILE %s dose not have .as extension\n",fname);
       return NULL;
     }
   

@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
   if(argc<2)
     {
       printf("MAIN --> There was no input files\n");
-      return 0;
+      return 1;
     }
  /* --------------------- start of opening AS files -------------------------------*/
     for(file_index=1;file_index<argc;file_index++)
@@ -54,6 +54,8 @@ int main(int argc, char *argv[])
         
         if(second_pass_check ==0)
           {
+            free_symbols(result.table);
+            free(result.code_image);
             free(curr_file);
             continue;
           }

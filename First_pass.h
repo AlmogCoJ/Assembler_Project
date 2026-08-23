@@ -12,7 +12,7 @@ typedef struct
   unsigned char *code_image;
   int code_size;
   int ICF;
-  int DCF;S
+  int DCF;
 }First_pass_result;
 
 int first_pass(const char *am_file, First_pass_result *result,const Macro *mcros, int mcros_count);

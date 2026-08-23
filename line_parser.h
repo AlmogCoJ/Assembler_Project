@@ -54,10 +54,5 @@ int directive_kind(const char *line, int *operands_at, Directive *dir);
    Returns 1 if it is valid, otherwise 0. */
 int single_operand(const char *line, int pos, char *word);
 
-int line_too_long(const char *line);
-
-void skip_line_rest(FILE *input, const char *line);
-
-const char *instruction_operands(const char *line, char *name);
 
 #endif

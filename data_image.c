@@ -36,7 +36,7 @@ void clear_data_image(Data_image *image)
   image->count = 0;
 }
 
-/* Reads one whole number from the line.
+/* Reads one number from the line.
 pos is a pointer because the caller needs its new place after the number.
 value is a pointer because the function puts the number there.
 The function returns 1 if it found a number, or 0 if it didnt. */
@@ -65,7 +65,6 @@ static int read_number(const char *line, int *pos, long *value)
     {
         /* Check before multiplying, so the value does not become too large. */
        
-      /* Check before multiplying, so number does not overflow. */
       if (number > (LONG_MAX - (line[*pos] - '0')) / 10)
         {
           too_large = 1;
@@ -106,9 +105,7 @@ static int read_number(const char *line, int *pos, long *value)
   return 1;
 }
 
-/* Checks if value can fit in 1, 2 or 4 bytes.
-   value is long because .dw can hold large numbers.
-   value_size is int because it only holds 1, 2 or 4. */
+/* checks if the number fits in this directive */
 
 static int value_fits(long value, int value_size)
 {
@@ -136,7 +133,7 @@ static int store_value(Data_image *image, long value, int value_size)
       return 0;
     }
 
-  /* Using unsigned makes shifting negative values well defined. */
+  /* use unsigned before shifting */
   bits = (unsigned long)value;
 
   for (i = 0; i < value_size; i++)
@@ -256,10 +253,7 @@ static int store_asciz_data(const char *line, int pos, Data_image *image,
   return length + 1;
 }
 
-/* Checks and saves one data directive.
-   dir says which directive was found.
-   line and pos show where its data starts.
-   message gets an error message if the data is not valid. */
+/* checks and saves one data directive */
 
 int store_data(Directive dir, const char *line, int pos,Data_image *image, const char **message)
 {

@@ -25,13 +25,29 @@
 
 
 /* ---    P r o t o t y p e s   -----*/
+
+/*copies a label into lname & advances the os to the first char after the lavel*/
 void copy_label(const char *line, int *pos, char *lname);
+
+/*extracts 3 register from the line*/
 void get_REG_REG_REG(const char *line, Operand *curr_ope);
+
+/*extracts 2 register from the line*/
 void get_REG_REG(const char *line, Operand *curr_ope);
+
+/*extracts 2 register from the line and the immediate beetwin them*/
 void get_REG_IMM_REG(const char *line , Operand *curr_ope );
+
+/*extracts 2 register from the line and the label */
 void get_REG_REG_LABEL(const char *line , Operand *curr_ope);
+
+/*extracts either register or label */
 void get_LABEL_OR_REG(const char *line , Operand *curr_ope);
+
+/*extracts label */
 void get_LABEL(const char *line , Operand *curr_ope);
+
+/*clears operand struct for next line*/
 void clear_ope(Operand *curr_ope);
 
 
@@ -71,7 +87,7 @@ void extract_insdata(Operand *curr_ope , const char *line ,const Instruction *in
 
 
 
-
+/*copies a label into lname & advances the os to the first char after the lavel*/
 void copy_label(const char *line, int *pos, char *lname)
 {
     int i;
@@ -88,7 +104,7 @@ void copy_label(const char *line, int *pos, char *lname)
     lname[i] = '\0';
 }
 
-/* send index afer the instrcution*/
+/*extracts 3 register from the line*/
 void get_REG_REG_REG(const char *line, Operand *curr_ope)
   {
     int pos ;
@@ -174,6 +190,7 @@ void get_REG_REG(const char *line, Operand *curr_ope)
    
   }
   
+  /*extracts 2 register from the line and the immediate beetwin them*/
 void get_REG_IMM_REG(const char *line , Operand *curr_ope )
   {
     int pos;
@@ -222,7 +239,7 @@ void get_REG_IMM_REG(const char *line , Operand *curr_ope )
     curr_ope->reg2=reg2;
   }
   
-  
+  /*extracts 2 register from the line and the label */
 void get_REG_REG_LABEL(const char *line , Operand *curr_ope)
   {
     int pos ;
@@ -269,7 +286,7 @@ void get_REG_REG_LABEL(const char *line , Operand *curr_ope)
     copy_label(line,&pos,curr_ope->label);
   }
   
-  
+  /*extracts either register or label */
 void get_LABEL_OR_REG(const char *line , Operand *curr_ope)
   {
     int pos;
@@ -297,6 +314,7 @@ void get_LABEL_OR_REG(const char *line , Operand *curr_ope)
       }
   }
   
+  /*extracts  label */
 void get_LABEL(const char *line , Operand *curr_ope)
   {
     int pos;

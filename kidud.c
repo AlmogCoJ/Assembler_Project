@@ -16,12 +16,19 @@
 #define IMM_MASK 0xFFFFUL
 #define ADDRESS_MASK 0x1FFFFFFUL
 
-
+/* R- instruction  returns its machine word*/
 static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope);
+
+/* I- instruction, fully or partially, for the first pass*/
 static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope);
+
+/* J- instruction, fully or partially, for the first pass*/
 static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope);
 
+/*fully encoding the missing field  - I instruction */
 void update_i_label(unsigned char *code_image , int code_i, long distance);
+
+/*fully encoding the missing field - J instruction */
 void update_j_label(unsigned char *code_image, int code_i, unsigned long address);
 
 

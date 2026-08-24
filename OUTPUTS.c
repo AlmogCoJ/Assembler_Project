@@ -7,6 +7,7 @@
 #define IC_START 100
 #define BYTES_INLINE 4
 
+/*replacing the .am extension to the correct one*/
 static char *make_output_name(const char *am_file, const char *extension)
   {
     char *out_file_name;
@@ -41,6 +42,8 @@ static char *make_output_name(const char *am_file, const char *extension)
     return out_file_name;
   }
   
+  
+  /*creates ob file and wries the code and data image*/
 int w_ob_file(const char *am_file, const First_pass_result *result)
   {
     FILE *output;
@@ -94,7 +97,8 @@ int w_ob_file(const char *am_file, const First_pass_result *result)
       
     return 1;
   }
-
+ 
+ /* creates ent file and writes the every entry symbol*/
 int w_ent_file(const char *am_file, const Symbol *table)
   {
     FILE *output;
@@ -133,6 +137,7 @@ int w_ent_file(const char *am_file, const Symbol *table)
     return 1;
   }
 
+/* creates the external file and writes external symbols & adresse*/
 int w_ext_file(const char *am_file, const External *external, int external_count)
   {
     FILE *output;

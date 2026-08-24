@@ -46,7 +46,7 @@ void handle_entry(Symbol *table, const char *line, int operands_at,
       return;
     }
 
-  /* A symbol cannot belong to this file and another file together. */
+/* extern label cannot be entry */
   if (symbol->kind == SYMBOL_EXTERNAL)
     {
       printf("Line %d: external symbol %s cannot be entry\n",

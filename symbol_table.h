@@ -1,3 +1,9 @@
+/* symbol_table.h
+Header file for symbol_table.
+This module stores the labels found in the first pass, together with their
+address and type. It also lets the second pass find labels by name.
+ */
+
 #ifndef SYMBOL_TABLE_H
 #define SYMBOL_TABLE_H
 

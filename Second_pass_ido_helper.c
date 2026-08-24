@@ -55,6 +55,6 @@ void handle_entry(Symbol *table, const char *line, int operands_at,
       return;
     }
 
-  /* The symbol is legal and belongs to this file, so mark it as entry. */
+  /*  so mark as entry. */
   symbol->is_entry = 1;
 }

@@ -92,7 +92,7 @@ static int read_number(const char *line, int *pos, long *value)
 
   if (too_large == 1)
     {
-/* LONG_MAX will be rejected later because it is too large. */
+/* Too large to hold. LONG_MAX is returned so that value_fits rejects */
        *value = LONG_MAX;
       return 1;
     }

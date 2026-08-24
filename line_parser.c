@@ -7,13 +7,13 @@
 #define SPACE_CHAR ' '
 #define TAB_CHAR '\t'
 #define NEWLINE_CHAR '\n'
-#define CARRIAGE_RETURN_CHAR '\r'
 #define STR_END '\0'
 #define COMMENT_CHAR ';'
 #define DIRECTIVE_CHAR '.'
 #define LABEL_END_CHAR ':'
 #define NO_LABEL 0
 
+/* checks whether a char is space/tab */
 int is_white(char ch)
 {
   if (ch == SPACE_CHAR || ch == TAB_CHAR)
@@ -22,10 +22,10 @@ int is_white(char ch)
     }
   return 0;
 }
-
+/* checks whether a char ends the line: '\n', or '\0' at the end of the string */
 int is_line_end(char ch)
 {
-  if (ch == NEWLINE_CHAR || ch == CARRIAGE_RETURN_CHAR || ch == STR_END)
+  if (ch == NEWLINE_CHAR || ch == STR_END)
     {
       return 1;
     }

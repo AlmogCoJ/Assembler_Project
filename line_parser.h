@@ -1,3 +1,9 @@
+/* line_parser.h
+The header file of line_parser
+This module identifies the kind of line, extracts a label if the line starts
+with one, and recognizes supported directives.
+ */
+   
 #ifndef LINE_PARSER_H
 #define LINE_PARSER_H
 

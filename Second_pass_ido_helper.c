@@ -1,3 +1,9 @@
+/* Second_pass_ido_helper.c
+Helper functions for the second pass.
+This file handles one .entry directive, checks its label, finds it in the
+symbol table, and marks it as entry.
+ */
+
 #include <stdio.h>
 #include "symbol_table.h"
 #include "line_parser.h"

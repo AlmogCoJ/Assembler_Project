@@ -1,3 +1,9 @@
+/* data_image.h
+Header file for data_image.
+This module stores the bytes created by .db, .dh, .dw and .asciz directives.
+It checks the operands and tells the first pass how many bytes were added.
+ */
+
 #ifndef DATA_IMAGE_H
 #define DATA_IMAGE_H
 

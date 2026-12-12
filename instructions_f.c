@@ -1,6 +1,7 @@
 /*holding insctructions table , checking valid instruction names , checking valid data structure*/ 
 #include <string.h>
-#include "symbols.h"
+#include "symbol_table.h"
+#include "instructions_f.h"
 
 #define R 1
 #define I 2
@@ -22,15 +23,7 @@
 
 
 
-typedef struct
-{
-    const char *name;
-    int format;
-    int funct;
-    int opcode;
-    int operand_count;
-    int operand_pattern;
-} Instruction;
+
 
 const Instruction ins_table[] =
   {
@@ -72,19 +65,42 @@ const Instruction ins_table[] =
 /*  ---------------------prototypes------------------------------------*/
 const Instruction *find_ins(const char *name);
 
+/* checks for 3 valid registers in the line*/
 int check_REG_REG_REG(const char *line);
+
+/* checks for 2 valid registers in the line*/
 int check_REG_REG(const char *line);
+
+/* checks for 2 valid registers in the line and 1 immediate beetwin them */
 int check_REG_IMM_REG(const char *line);
+
+/* checks for 2 valid registers in the line and a label */
 int check_REG_REG_LABEL(const char *line);
+
+/* checks for 1 label or 1 register */
 int check_LABEL_OR_REG(const char *line);
+
+/* checks for 1 label */
 int check_LABEL(const char *line);
+
+
 int check_NONE(const char *line);
 
+/* will check if the data strcuture is valid to the instruction*/
 int ins_check(const char *line ,const Instruction *ins);
 
+
+int store_ins_name(const char *line , char *name);
+
+/* if the register is valid we return its value , if not we return -1*/
 int check_reg(const char *line , int *pos);
+
+/* if the immed is valid we return its value , if not we return 32768 */
 long check_imm(const char *line , int *pos);
+
+
 int check_label(const char *line, int *pos );
+
 
 /* if the word is an instruction we will get the info we need , if its not , we get NULL*/
 const Instruction *find_ins(const char *name)
@@ -154,6 +170,12 @@ int check_reg(const char *line , int *pos)
       {
         return -1;
       }
+      
+    if(line[*pos] == '0' && line[*pos+1] >= '0' && line[*pos+1] <= '9')
+      {
+        return -1;
+      }
+      
     val = line[*pos]-'0';
     (*pos)++;
     if(line[*pos]>='0'&&line[*pos]<='9')
@@ -178,9 +200,12 @@ long check_imm(const char *line , int *pos)
     val =0;
     s=1;
     curr =0;
-    if(line[*pos]=='-')
+    if(line[*pos]=='-'|| line[*pos] == '+')
       {
-        s=-1;
+        if(line[*pos]=='-')
+          {
+             s=-1;
+          }
         (*pos)++;
       }
     if(line[*pos] < '0' || line[*pos] > '9')
@@ -209,26 +234,39 @@ long check_imm(const char *line , int *pos)
       return val;
   }
   
-/*used ido's function from "symbols.h" */
+/* checks for 1 label used ido's function from "symbols.h" */
 int check_label(const char *line, int *pos ) /* we also promote pos because ido only check valid*/
   {
+  
+   char name[MAX_LABEL_LENGTH+2];
+   const char *message;
+   int name_pos;
    int label;
    
-   label = valid_label_name(line+ *pos);
+   name_pos=0;
    
-   if(label!=1)
+   while(line[*pos] != ' ' && line[*pos] != '\t' && line[*pos] != '\n' && line[*pos] != '\0')
+    {
+      if(name_pos < MAX_LABEL_LENGTH+1)
+        {
+          name[name_pos] = line[*pos];
+          name_pos++;
+        }
+      (*pos)++;
+    }
+    
+  name[name_pos]='\0';
+  
+  label = valid_label_name(name, &message);
+   
+   if(label==0)
     {
       return 0;
     }
-
-    while(line[*pos]!=' ' && line[*pos] !='\t')
-      {
-        (*pos)++;
-      }
    return 1;
   }
   
-
+/* checks for 3 valid registers in the line*/
 int check_REG_REG_REG(const char *line)
   {
     int pos ;
@@ -298,7 +336,7 @@ int check_REG_REG_REG(const char *line)
     return 0;
   }
 
-
+/* checks for 2 valid registers in the line*/
 int check_REG_REG(const char *line)
   {
     int pos ;
@@ -345,7 +383,7 @@ int check_REG_REG(const char *line)
     return 0;
   }
   
-  
+  /* checks for 2 valid registers in the line and 1 immediate beetwin them */
 int check_REG_IMM_REG(const char *line )
   {
     int pos;
@@ -413,6 +451,7 @@ int check_REG_IMM_REG(const char *line )
     return 0;
   }
   
+  /* checks for 2 valid registers in the line and a label */
 int check_REG_REG_LABEL(const char *line)
   {
     int pos ;
@@ -482,7 +521,7 @@ int check_REG_REG_LABEL(const char *line)
     return 0;
   }
   
-  
+  /* checks for 1 label or 1 register */
 int check_LABEL_OR_REG(const char *line)
   {
     int pos;
@@ -581,4 +620,28 @@ int check_NONE(const char *line)
         return 1;
       }
     return 0;
+  }
+  
+  
+int store_ins_name(const char *line , char *name)
+  {
+    int l_pos;
+    int n_pos;
+    
+    l_pos =0;
+    n_pos=0;
+    while(line[l_pos] == ' ' || line[l_pos] == '\t')
+      {
+        l_pos++;
+      }
+      
+    while(line[l_pos] != ' ' && line[l_pos] != '\t' && line[l_pos] != '\n' && line[l_pos] != '\0')
+      {
+        name[n_pos] = line[l_pos];
+        n_pos++;
+        l_pos++;
+      }
+    name[n_pos]='\0';
+    
+    return l_pos;
   }

@@ -1,4 +1,6 @@
 /*kidud*/
+#include <stdlib.h>
+#include "kidud.h" 
 
 #define KODE_SIZE 4
 #define B_MASK 0xFFUL
@@ -14,12 +16,20 @@
 #define IMM_MASK 0xFFFFUL
 #define ADDRESS_MASK 0x1FFFFFFUL
 
+/* R- instruction  returns its machine word*/
+static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope);
 
-static unsigned long kidud_R(const Instruction *ins , const Operand *curr_ope)
-static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope)
-static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope)
+/* I- instruction, fully or partially, for the first pass*/
+static unsigned long kidud_I(const Instruction *ins , const Operand *curr_ope);
 
+/* J- instruction, fully or partially, for the first pass*/
+static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope);
 
+/*fully encoding the missing field  - I instruction */
+void update_i_label(unsigned char *code_image , int code_i, long distance);
+
+/*fully encoding the missing field - J instruction */
+void update_j_label(unsigned char *code_image, int code_i, unsigned long address);
 
 
 int store_kode(unsigned char **code_image , int *code_size , unsigned long kode)
@@ -35,25 +45,25 @@ int store_kode(unsigned char **code_image , int *code_size , unsigned long kode)
     
     *code_image = temp;
     
-    *(code_image)[*code_size]=(unsigned char)(kode & B_MASK);
+    (*code_image)[*code_size]=(unsigned char)(kode & B_MASK);
     
-    *(code_image)[*code_size +1]=(unsigned char)((kode >> 8)&B_MASK);
+    (*code_image)[*code_size +1]=(unsigned char)((kode >> 8)&B_MASK);
     
-    *(code_image)[*code_size+2]=(unsigned char)((kode >>16)&B_MASK);
+    (*code_image)[*code_size+2]=(unsigned char)((kode >>16)&B_MASK);
     
-    *(code_image)[*code_size+3]=(unsigned char)((kode >> 24)&B_MASK);
+    (*code_image)[*code_size+3]=(unsigned char)((kode >> 24)&B_MASK);
     
     *code_size = *code_size + KODE_SIZE;
     
     return 1;
-  }|
+  }
 
 
 
 
 
 /* selects the right kidud function and returns 32 bit machine code*/
-unsigned long kidud_instruction(const Instruction *ins , Operand *curr_ope)
+unsigned long kidud_instruction(const Instruction *ins , const Operand *curr_ope)
   {
     switch (ins->format)
       {
@@ -228,4 +238,38 @@ static unsigned long kidud_J(const Instruction *ins , const Operand *curr_ope)
       k = k|shift_val;
       
       return k;
+  }
+  
+  
+  
+  
+  /*                              for second pass                  */
+  
+  /*fully encoding the missing field  - I instruction */
+void update_i_label(unsigned char *code_image , int code_i, long distance)
+    {
+      unsigned long k ;
+      
+      k = (unsigned long)distance;
+      k = k & IMM_MASK;
+      
+      code_image[code_i] = (unsigned char)( k & B_MASK);
+      code_image[code_i + 1 ] = (unsigned char)(( k >> 8) & B_MASK);
+      
+    }
+ 
+ /*fully encoding the missing field - J instruction */
+void update_j_label(unsigned char *code_image, int code_i, unsigned long address)
+  {
+    unsigned long k;
+
+    k = address & ADDRESS_MASK;
+
+    code_image[code_i] = (unsigned char)(k & B_MASK);
+    code_image[code_i + 1] = (unsigned char)((k >> 8) & B_MASK);
+    code_image[code_i + 2] = (unsigned char)((k >> 16) & B_MASK);
+
+    code_image[code_i+ 3] = (unsigned char)(code_image[code_i+ 3]  | (k >> 24));
+        
+        
   }

@@ -1,0 +1,6 @@
+*.o
+/assembler
+/tests/*.am
+/tests/*.ob
+/tests/*.ent
+/tests/*.ext

@@ -4,12 +4,12 @@
 #include "Pre_assembler.h"
 #define MAX_LINE 82
 
-typedef struct /* storing the full mcros in structs*/
+struct Macro/* storing the full mcros in structs*/
 {
   char name[MAX_LINE];
   char *text;
   int text_size;
-}Macro;
+};
 
 /*-----prototypes---------*/
 
@@ -21,9 +21,10 @@ char *o_fname(const char *fname);
 void free_mcros(Macro *mcros, int count);
 int check_mcname(const char *name);
 int fmcro_call (const Macro *mcros , int mcros_count , const char *line);
+int mcro_already_exists(const Macro *mcros, int current_index, const char *name);
 
 /* MAIN FUNCION*/
-char *pre_assembler(const char *input_filename)
+char *pre_assembler(const char *input_filename , Macro **mcros_out, int *mcros_count_out)
 {
   int mc_index;/* storing mcro index inside the line and , when =-1 theres no mcro*/
   FILE *input;
@@ -47,11 +48,15 @@ char *pre_assembler(const char *input_filename)
   file_error=0;
   line_num =0;
   
+  *mcros_out= NULL;
+  *mcros_count_out = 0;
+  
+  
   filename = input_filename;/* pointing to the curr file*/
   input = fopen(input_filename,"r");
   if(input==NULL)
     {
-      printf("Failed to to open file %s\n",filename);
+      printf("PRE ASSEMBLER--> Failed to to open file %s\n",filename);
       return NULL;
     }
   else
@@ -59,14 +64,13 @@ char *pre_assembler(const char *input_filename)
       output_fname=o_fname(input_filename);
       if(output_fname == NULL)
         {
-          printf("Failed to get memory for output filename\n");
           fclose(input);
           return NULL;
         }
       output = fopen(output_fname,"w");
       if(output== NULL)
         {
-          printf("Failed to open output file %s\n", output_fname);
+          printf("PRE ASSEMBLER--> Failed to open output file %s\n", output_fname);
           free(output_fname);
           fclose(input);
           return NULL;
@@ -76,7 +80,7 @@ char *pre_assembler(const char *input_filename)
           line_num++;
           if(strlen(line) == MAX_LINE - 1 &&strchr(line, '\n') == NULL )
             {
-              printf("ERROR input file line %d with more then 80 chars \n",line_num);
+              printf("PRE ASSEMBLER--> ERROR input file line %d with more then 80 chars \n",line_num);
               file_error =1;
                 
               l_check= fgetc(input);
@@ -89,8 +93,9 @@ char *pre_assembler(const char *input_filename)
               
           copy_mcro =find_mcroend(line);
           mc_index = find_mcro(line);
-              
-          if(fmcro==0&&mc_index==-1)/* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
+          
+          /* if we are not in a mcro and there no "mcro" in that line we copy the whole line or using mcro */
+          if(fmcro==0&&mc_index==-1)
             {
               int mcro_num;
               mcro_num = fmcro_call(mcros,mcros_count+1,line);
@@ -98,7 +103,7 @@ char *pre_assembler(const char *input_filename)
                 {
                   if(fputs(line,output)==EOF)
                     {
-                      printf("Failed to write macro \n");
+                      printf("PRE ASSEMBLER--> Failed to write macro \n");
                       file_error =1;
                       break;
                     }
@@ -108,7 +113,7 @@ char *pre_assembler(const char *input_filename)
                 {
                   if(fputs(mcros[mcro_num].text,output)==EOF)
                     {
-                      printf("Failed to write macro \n");
+                      printf("PRE ASSEMBLER--> Failed to write macro \n");
                       file_error =1;
                       break;
                     }
@@ -116,12 +121,12 @@ char *pre_assembler(const char *input_filename)
               continue;
               }
                 
-                
-          if(fmcro==1)/*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/
+          /*if we are insied a mcro and didnt fine a "mcroend" we store all the txt till we get to mcroend*/      
+          if(fmcro==1)
             {
               if(copy_mcro ==-1)
                 {
-                  printf("invalid mcroend was found in line %d \n",line_num);
+                  printf("PRE ASSEMBLER--> invalid mcroend was found in line %d \n",line_num);
                   file_error=1;
                   continue;
                 }
@@ -129,7 +134,7 @@ char *pre_assembler(const char *input_filename)
                 {
                   if (store_mcrotxt(&mcros[mcros_count], line) == 0)
                     {
-                      printf("Failed to get memory for macro text\n");
+                      printf("PRE ASSEMBLER--> Failed to get memory for macro text\n");
                       file_error=1;
                       break;
                     }
@@ -139,15 +144,16 @@ char *pre_assembler(const char *input_filename)
                   fmcro=0;
                 }
             }
-                
-          else if(mc_index>-1)/* we are not inside a mcro copy loop and we found a new mcro se we copy the name while checking it*/
+            
+           /* we are not inside a mcro copy loop and we found a new mcro se we copy the name while checking it*/ 
+          else if(mc_index>-1) 
             {
               mcros_count++;
               temp = realloc(mcros,(mcros_count +1) * sizeof(Macro));
           
               if(temp==NULL)
                 {
-                  printf("Failed to get memory \n");
+                  printf("PRE ASSEMBLER--> Failed to get memory for mcro\n");
                   mcros_count--;
                   file_error =1;
                 
@@ -158,26 +164,46 @@ char *pre_assembler(const char *input_filename)
               mcros[mcros_count].text = NULL;
               mcros[mcros_count].text_size = 0;
               store_mcro(&mcros[mcros_count], line, mc_index);
-              fmcro=1;
-              copy_mcro =1;
-              if(check_mcname(mcros[mcros_count].name)==1)
+              
+              if(mcros[mcros_count].name[0] == '\0')
                 {
-                  printf("Bad macro name found line %d \n",line_num);
-                  file_error=1;
-                  fmcro=0;
+                  printf("PRE ASSEMBLER--> mcro has no name line %d \n", line_num);
+                  file_error =1;
+                  fmcro =0;
+                  mcros_count--;
                   continue;
                 }
+              if(check_mcname(mcros[mcros_count].name)==1)
+                {
+                  printf("PRE ASSEMBLER--> Bad macro name found line %d \n",line_num);
+                  file_error=1;
+                  fmcro=0;
+                  mcros_count--;
+                  continue;
+                }
+                if(mcro_already_exists(mcros, mcros_count, mcros[mcros_count].name) == 1)
+                  {
+                    printf("PRE ASSEMBLER--> mcro %s is already defined in line %d\n",mcros[mcros_count].name, line_num);
+                    file_error = 1;
+                    mcros_count--;
+                    continue;
+                  }
+              fmcro=1;
+              copy_mcro =1;
             }
         }
-        free_mcros(mcros, mcros_count+1);
+        
         fclose(output); 
         fclose(input);
         if(file_error ==1)
           {
+            free_mcros(mcros, mcros_count+1);
             remove(output_fname);
             free(output_fname);
             return NULL;
           }
+          *mcros_out = mcros;
+          *mcros_count_out = mcros_count +1;
           return output_fname;
         }
 }
@@ -205,7 +231,7 @@ int find_mcro(const char *line)
       {
         return -1;
       }
-    if(pos[4]==' ' || pos[4]=='\t')
+    if(pos[4]==' ' || pos[4]=='\t' ||pos[4]=='\n' || pos[4]=='\0')
       {
         return (int)(pos - line) + 4;
       }
@@ -308,7 +334,15 @@ char *o_fname(const char *fname)
   char *output_name;
   int len;
   len = strlen(fname);
-  output_name = malloc(len+4);
+  
+  
+  if(len< 3 || fname[len-3] != '.' || fname[len-2] != 'a' || fname[len-1] != 's' )
+    {
+      printf("PRE ASSEMBLER--> FILE %s dose not have .as extension\n",fname);
+      return NULL;
+    }
+  
+  output_name = malloc(len+1);
   
   if (output_name == NULL)
     {
@@ -317,15 +351,9 @@ char *o_fname(const char *fname)
     
   strcpy(output_name,fname);
   
-  if(len>=3&& fname[len-3]== '.'&&fname[len-2]== 'a'&&fname[len-1]=='s')
-    {
-      output_name[len-1]='m';
-    }
-  else
-    {
-      strcat(output_name,".am");
-    }
-    return output_name;
+  output_name[len -1 ] = 'm';
+  
+  return output_name;
 }
 
 /*free mcros*/
@@ -343,12 +371,41 @@ void free_mcros(Macro *mcros, int count)
 int check_mcname(const char *name)
 {
   int index;
+  int length;
   static const char *forbidden_names[] = 
       {
         "add","sub","and","or","nor","move","mvhi","mvlo","addi","subi","andi","ori","nori","bne","beq","blt",
         "bgt","lb","sb","lw","sw","lh","sh","jmp","la","call","hlt",".db",".dw",".dh",".asciz",".entry",".extern",
-        "mcro","mcroend",NULL
+        "mcro","mcroend","db","dw","dh","asciz","entry","extern",NULL
       };
+      
+      if(name[0] == '\0')
+        {
+          return 1;
+        }
+        
+      if(!((name[0]>= 'a' && name[0]<= 'z') || (name[0] >= 'A' && name[0] <= 'Z')))
+        {
+          return 1;
+        }
+        
+      length =0;
+        
+      while(name[length] != '\0')
+        {
+          if(!((name[length] >='a' && name[length]  <= 'z') || (name[length]>= 'A' && name[length] <= 'Z') || 
+          (name[length] >= '0' && name[length] <= '9') || name[length]  == '_'))
+            {
+              return 1;
+            }
+            
+          length++;
+          
+          if(length > 31)
+            {
+              return 1;
+            }
+        }
       
       for (index = 0; forbidden_names[index] != NULL; index++) 
         {
@@ -401,3 +458,18 @@ int fmcro_call (const Macro *mcros , int mcros_count , const char *line)
   return -1;
 }
 
+/* checks if theres mcro with the same name*/
+int mcro_already_exists(const Macro *mcros, int current_index, const char *name)
+{
+  int index;
+
+  for(index = 0; index < current_index; index++)
+    {
+      if(strcmp(mcros[index].name, name) == 0)
+        {
+          return 1;
+        }
+    }
+
+  return 0;
+}

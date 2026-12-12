@@ -4,6 +4,14 @@ This is our final project for the Systems Programming Laboratory course. We wrot
 
 The assembler reads `.as` files for the instruction set used in the course. It first expands macros, then runs two passes to process instructions, handle labels and create the output files.
 
+## Files
+
+- `src/Main.c` starts the program.
+- `src/passes` contains the macro preprocessor, the two passes and their helper functions.
+- `src/encoding` contains instruction handling and encoding.
+- `src/helpers` contains the symbol table, line parser, data handling and output functions.
+- `tests` contains the test files and saved output examples.
+
 ## Build and run
 
 You need GCC and Make on Linux. From the project folder, run:
@@ -34,3 +42,4 @@ The `tests` folder contains input files and saved output examples. `file1.as` an
 ## Our work
 
 Almog wrote the macro preprocessor independently. We divided the rest of the assembler between us.
+
